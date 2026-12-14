@@ -10,5 +10,6 @@
   "routes": [{ "pattern": "sumistack.konataizumi.com", "custom_domain": true }],
   // The custom domain is the page's only address: workers.dev and preview URLs stay off.
   "workers_dev": false,
-  "preview_urls": false
+  "preview_urls": false,
+  "observability": { "enabled": true }
 }
