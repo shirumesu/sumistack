@@ -4,8 +4,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
-import { fileURLToPath } from "node:url";
-import { configBlock, configFile, currentBlock, LAUNCHER, launcherFile, pointerFile, SERVER_NAME, writePointer } from "./codex.mjs";
 import { git, stateDir, storeDir, storeKind } from "./store.mjs";
 
 const home = os.homedir();
@@ -71,51 +69,44 @@ function codexStep() {
   };
 }
 
-// Codex gets the memo MCP server from its config.toml, through a launcher at a fixed path
-// (scripts/codex.mjs says why). The pointer starts at the plugin this setup runs from.
-function codexMcpStep() {
-  if (!fs.existsSync(path.join(home, ".codex"))) return null;
-  const config = read(configFile()) ?? "";
-  const current = currentBlock(config);
-  if (current !== null && current !== configBlock()) {
-    throw new Error(`${configFile()} already has [mcp_servers.${SERVER_NAME}], different from what setup writes:\n${current}Expected:\n${configBlock()}Change it by hand, then run setup again.`);
-  }
-  const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-  const changes = [
-    ...(read(launcherFile()) === LAUNCHER ? [] : [`write ${launcherFile()}`]),
-    ...(fs.existsSync(pointerFile()) ? [] : [`point ${pointerFile()} at ${pluginRoot}`]),
-    ...(current === null ? [`add [mcp_servers.${SERVER_NAME}] to ${configFile()}, running node ${launcherFile()}`] : []),
-  ];
-  if (!changes.length) return null;
+// Versions before 0.22 served memory through an MCP server: Codex ran it from a table in
+// config.toml through a launcher in the state directory. Both are removed.
+function oldServerStep() {
+  const config = path.join(home, ".codex", "config.toml");
+  const text = read(config);
+  const lines = text === null ? [] : text.split("\n");
+  const from = lines.findIndex(line => line.trim() === "[mcp_servers.sumistack_memo]");
+  const next = from === -1 ? -1 : lines.findIndex((line, index) => index > from && /^\s*\[/u.test(line));
+  const leftovers = ["codex-mcp.mjs", "codex-plugin-root"].map(name => path.join(stateDir(), name)).filter(file => fs.existsSync(file));
+  if (from === -1 && !leftovers.length) return null;
   return {
-    title: `Register the memo MCP server with Codex: ${changes.join("; ")}`,
+    title: `Remove the memo MCP server of earlier versions: ${[...(from === -1 ? [] : [`[mcp_servers.sumistack_memo] in ${config}`]), ...leftovers].join(", ")}`,
     apply: () => {
-      fs.mkdirSync(stateDir(), { recursive: true });
-      fs.writeFileSync(launcherFile(), LAUNCHER);
-      if (!fs.existsSync(pointerFile())) writePointer(pluginRoot);
-      if (current === null) fs.writeFileSync(configFile(), `${config}${config === "" || config.endsWith("\n\n") ? "" : config.endsWith("\n") ? "\n" : "\n\n"}${configBlock()}`);
+      if (from !== -1) fs.writeFileSync(config, [...lines.slice(0, from), ...(next === -1 ? [] : lines.slice(next))].join("\n").replace(/\n{3,}/gu, "\n\n"));
+      for (const file of leftovers) fs.rmSync(file);
     },
   };
 }
 
-// Claude Code calls the memo tools and runs `memo` without asking, and may read long documents
-// under <scope>/docs/; it gets no other access to the store.
+// Claude Code reads and edits the store's files and runs `memo` without asking.
 // Auto memory stays off so memory is not split in two.
 function settingsStep() {
   const file = path.join(home, ".claude", "settings.json");
   const settings = read(file) === null ? {} : JSON.parse(read(file));
   const permissions = settings.permissions || {};
   const allow = permissions.allow || [];
-  const rules = ["mcp__plugin_sumistack_memo__*", "Bash(memo *)", "Read(~/.agents/sumistack-memory/**/docs/**)"];
+  const rules = ["Bash(memo *)", "Read(~/.agents/sumistack-memory/**)", "Edit(~/.agents/sumistack-memory/**)"];
+  const stale = ["mcp__plugin_sumistack_memo__*", "Read(~/.agents/sumistack-memory/**/docs/**)"].filter(rule => allow.includes(rule));
   const changes = [
     ...rules.filter(rule => !allow.includes(rule)).map(rule => `permissions.allow += ${rule}`),
-    ...(settings.autoMemoryEnabled === false ? [] : ["autoMemoryEnabled = false (move any notes from ~/.claude/projects/*/memory/ into memo first)"]),
+    ...stale.map(rule => `permissions.allow -= ${rule}`),
+    ...(settings.autoMemoryEnabled === false ? [] : ["autoMemoryEnabled = false (move any notes from ~/.claude/projects/*/memory/ into the store first)"]),
   ];
   if (!changes.length) return null;
   return {
     title: `Update ${file}: ${changes.join("; ")}`,
     apply: () => {
-      settings.permissions = { ...permissions, allow: [...new Set([...allow, ...rules])] };
+      settings.permissions = { ...permissions, allow: [...new Set([...allow.filter(rule => !stale.includes(rule)), ...rules])] };
       settings.autoMemoryEnabled = false;
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`);
@@ -123,7 +114,7 @@ function settingsStep() {
   };
 }
 
-// memo writes the database under sumistack-state and long documents go into the store.
+// The agent edits the store's files, and the hooks keep the time of the last sync under sumistack-state.
 function codexSandboxNote() {
   const config = read(path.join(home, ".codex", "config.toml"));
   if (config === null || !/^\s*sandbox_mode\s*=\s*"workspace-write"/mu.test(config) || (config.includes(storeDir()) && config.includes(stateDir()))) return null;
@@ -147,7 +138,7 @@ export async function setup(args) {
     await run(storeStep(url));
     // The other steps read the store, so they are planned only once it exists.
     if (storeKind() === "missing") return;
-    for (const plan of [claudeStep, codexStep, codexMcpStep, settingsStep]) await run(plan());
+    for (const plan of [claudeStep, codexStep, oldServerStep, settingsStep]) await run(plan());
   } finally { prompt?.close(); }
   const note = codexSandboxNote();
   if (note) console.log(note);

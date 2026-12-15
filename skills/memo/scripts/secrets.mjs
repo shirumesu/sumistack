@@ -1,15 +1,15 @@
-// Likely secrets. `hasSecret` guards entries (put refuses them); `redact` masks them in session
-// archives, which carry free text and shell commands and so need more than the token prefixes.
+// Likely secrets. `hasKey` guards memory files (the check refuses a file that holds a key);
+// `redact` masks them in session archives, which carry free text and shell commands and so need
+// more than the token prefixes.
 const PREFIXES = [
   String.raw`-----BEGIN [A-Z ]*PRIVATE KEY-----`, String.raw`\bAKIA[0-9A-Z]{16}\b`, String.raw`\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}`,
   String.raw`\bgithub_pat_[A-Za-z0-9_]{20,}`, String.raw`\bsk-(?:ant-)?[A-Za-z0-9_-]{20,}`, String.raw`\bxox[abprs]-[A-Za-z0-9-]{10,}`,
   String.raw`\bAIza[0-9A-Za-z_-]{35}\b`, String.raw`\bglpat-[A-Za-z0-9_-]{20,}`, String.raw`\bnpm_[A-Za-z0-9]{36}\b`,
   String.raw`\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}`,
 ];
-const ASSIGNMENT = String.raw`\b(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)\s*[=:]\s*\S{4,}`;
-
-const GUARDS = [...PREFIXES.map(source => new RegExp(source, "u")), new RegExp(ASSIGNMENT, "iu")];
-export const hasSecret = text => GUARDS.some(pattern => pattern.test(text));
+// Only the shapes of real keys: prose about a "token:" or a "password =" setting is not a secret.
+const KEYS = PREFIXES.map(source => new RegExp(source, "u"));
+export const hasKey = text => KEYS.some(pattern => pattern.test(text));
 
 const MASK = "[redacted]";
 // Each rule keeps its first group (the name or prefix) and masks the rest of the match.

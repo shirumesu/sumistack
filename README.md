@@ -64,7 +64,7 @@ codex plugin marketplace add https://github.com/shirumesu/sumistack.git
 git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
 ```
 
-这种方式只有 Skills，不包含 Hooks、memo 工具和 `memo` 命令，所以没有记忆。
+这种方式只有 Skills，不包含 Hooks 和 `memo` 命令：会话开始时不会送入记忆，也没有校验、存档和同步。
 
 </details>
 
@@ -77,67 +77,84 @@ git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
 | Skill | 做什么 |
 | --- | --- |
 | consider | 动手前判断值不值得做、怎么做、会锁定什么 |
-| memo | 把代码里找不到的东西记成一张短条目表：你的偏好和纠正、会再遇到的坑。存在本机数据库里，经一个 git 仓库跨机器、跨 Agent 同步；Agent 用插件带的 memo 工具查和写，每次调用和结果你都看得到 |
+| memo | 把代码里找不到的东西记成项目之外的 Markdown 文件：你的偏好和纠正、会再遇到的坑、放不进一行的流程和规格。经一个 git 仓库跨机器、跨 Agent 同步；Agent 用自己的读写工具直接读写，每轮结束有一道机械校验 |
 | diagnose | 先拿到能复现的命令，找到根因再修 |
 | inspect | 用新上下文的子代理对照原始需求审查改动。你要求时运行；需求有多条明确要求或来自成文的需求文档时，Agent 也会在交付前自己跑一次 |
 | why | 从提交、PR、issue 和记忆里查清代码为什么是现在这样，注明出处，分开记录和推断，并检查当初的理由是否还成立 |
+| design | 做界面时的设计工程流程，不带视觉风格：数值只进 token，第二处要用就抽成组件，组件按完成度分级并整类拉平，每个状态都要有决定，离屏渲染出图后看图验证；附一个统计界面代码里写死数值的脚本 |
 | deslop | 给已有设计语言的产品去掉“AI 味”：逐页审查粗体小字、无意义的彩色、闪光图标、重复的状态和不齐的间距，你逐条选，只改选中的并同步设计文档 |
-
-### memo 工具
-
-插件带一个本地 MCP 服务，Agent 通过它读写记忆，调用和返回内容都显示在对话里：
-
-| 工具 | 做什么 |
-| --- | --- |
-| `brief` | 会话的第一个任务前调用一次：置顶条目、哪些情况该查、常用键，不超过 3,500 字符 |
-| `find` | 每个任务前按几个词查，最多返回 3 条 |
-| `keys`、`show` | 列出键；看一条的全部字段和修订历史 |
-| `put`、`wrong`、`del` | 写入或修订一条（相近的会被拒绝并要求选替换还是新增）；标错；删除 |
-
-### Hooks
-
-Hooks 不往上下文里放任何条目，只做下面这些：
-
-| 时机 | 做什么 |
-| --- | --- |
-| 会话开始 | 同步记忆库，送入两行基础用法 |
-| 调用 `brief`、`find` 之后 | 记下这次给 Agent 看了哪些条目 |
-| 每轮回复结束（含子代理） | 统计回复里引用了哪些条目并更新强弱；有改动时同步，失败会显示出来 |
 
 ### 记忆
 
-记忆是一张短条目表。每条有 1 到 6 个键、什么情况下想起（`when`）、要做什么（`do`，最多 300 字符）和来源（`why`）。工作库是本机的 SQLite 文件 `~/.agents/sumistack-state/memo.db`；`~/.agents/sumistack-memory` 是一个 git 仓库（建议克隆你自己的私有仓库），负责把条目带到别的机器，不需要在项目里加任何文件：
+记忆是放在项目之外的纯 Markdown 文件，在一个你自己的私有 git 仓库里，克隆到 `~/.agents/sumistack-memory`，不需要在项目里加任何文件：
 
 ```text
 ~/.agents/sumistack-memory/
-  AGENTS.md                           你的长期指令，由 Claude Code 和 Codex 自己加载
-  projects/<project>/entries.jsonl    一个项目的条目快照，一行一条
-  projects/<project>/signals.tsv      条目强弱的快照
-  projects/<project>/docs/            放不进条目的长文档
-  context/                            跨项目范围，结构相同
+  AGENTS.md                     你的长期指令，由 Claude Code 和 Codex 自己加载
+  sessions.json                 哪些项目的会话存档包含对话正文
+  context/                      所有项目共用的范围，结构同下
+  projects/<project>/
+    MEMORY.md                   这个项目里大多数任务都适用的规则，每个会话开始时整份送入
+    notes/<主题>.md             按主题放的一行条目：坑、事实、指向
+    docs/<名字>.md              放不进一行的东西：流程、方案、参考
+    design/ 等                  某个 skill 或某类内容自己的文件夹，与文件夹同名的文件是它的索引
+    sessions/                   每个会话一份存档，由 Hook 写入
 ```
 
-Agent 只通过 memo 工具读写，不会自己去翻记忆库文件。条目只在 Agent 调用 `brief`、`find` 时送到，每次返回的量有上限，所以条目再多，占用的上下文也不变。
+要加一类新的记忆，就加一个文件夹。Agent 用自己的读写工具直接读写这些文件，你在对话里看得到每一次读和改，也可以在 GitHub 或任何编辑器里直接看、直接改。
 
-条目的强弱不看日历。Agent 用到某条时在回复里写 `[m:<id>]`，这条就升到最高级；同一次查询里排在它前面却没被用上的条目记一次落选，攒够次数降一级，用得越多降得越慢。超过容量时最弱的变成“影子”，仍然查得到，被用上就恢复。你亲口说的和置顶的条目不会被自动淘汰。
+**每个会话开始时**，Hook 送给 Agent 一段固定的内容：共用范围和当前项目的两份 `MEMORY.md`，加上其余每个记忆文件的一行说明（什么时候该读它）。送什么只取决于文件本身，不按提问匹配；`memo map` 打印的就是这段内容。
 
-同步时两台机器的条目由 `memo` 逐条合并（同一条取后改的），不会出现需要你手工解决的冲突；`docs/` 和 `AGENTS.md` 仍是普通文件，照常走 git。
+**写入有机械门槛**，每轮结束时 Hook 检查这一轮改过的记忆文件，不合格就让 Agent 当场改好：
+
+| 门槛 | 数值 |
+| --- | --- |
+| 一份 `MEMORY.md` | 最多 3,000 字符 |
+| 一条条目 | 一行，最多 300 字符，结尾标 `[user 日期]`（你说的）或 `[agent 日期]`（Agent 自己得出的，必须带 `Why:` 写明看到了什么） |
+| 条目里的一句话 | 最多 25 个词，一个中日韩字符算半个词；一句只说一件事，先写条件再写做法（取自 ASD-STE100 简化技术英语） |
+| `notes/` 下的文件 | 最多 8,000 字符，只放标题和条目 |
+| 其他记忆文件 | 最多 16,000 字符，开头必须有一行 `description` 说明什么时候读它（最多 160 字符） |
+| 一个文件夹 | 最多 12 个记忆文件，再多就分子文件夹并加索引 |
+
+什么值得记、记到哪、怎么措辞，写在 [memo skill](skills/memo/SKILL.md) 里；每个数值的出处见[使用说明](docs/spec.md)。
+
+**过去的会话**按项目存档（`sessions.json` 决定哪些项目保留对话正文）。`memo search <词> --sessions` 找出包含这些词的历史对话，`memo session <id> --turn <n>` 读其中一段。
+
+### Hooks
+
+| 时机 | 做什么 |
+| --- | --- |
+| 会话开始 | 同步记忆库，送入两份 `MEMORY.md` 和文件地图 |
+| 每轮回复结束 | 检查这一轮改过的记忆文件，存档会话，有改动时同步；失败会显示出来 |
+
+### memo 命令
+
+| 命令 | 做什么 |
+| --- | --- |
+| `memo map` | 打印会话开始时送给 Agent 的内容 |
+| `memo search <词> [--sessions]` | 在本项目和共用范围的记忆里按词找行；加 `--sessions` 同时找过去的会话 |
+| `memo sessions`、`memo session <id>` | 列出过去的会话；读其中一段 |
+| `memo check [--all]` | 按上面的门槛检查记忆文件 |
+| `memo sync` | 立即同步 |
+
+同步就是普通的 git：提交本机改动、变基到远端、推送。两台机器改了同一行时会中止并写明是哪些文件，在记忆库里 `git pull --rebase` 解决。
 
 `AGENTS.md` 只有一份：`~/.claude/CLAUDE.md` 只留一行 `@~/.agents/sumistack-memory/AGENTS.md`，`~/.codex/AGENTS.md` 链接到同一个文件。
 
-每台机器装好插件后在终端运行一次（需要 Node.js 22.13 以上；会逐项显示要改什么，确认后才改）。Codex 的 memo 工具也由这一步注册到 `~/.codex/config.toml`：
+每台机器装好插件后在终端运行一次（需要 Node.js 22.13 以上；会逐项显示要改什么，确认后才改）：
 
 ```shell
 node <sumistack>/bin/sumistack.mjs memo setup <你的私有仓库地址>
 ```
 
-终端里的 `memo` 命令包含全部工具，另有 `memo pin`、`memo restore`、`memo review`（列出从未用过的、疑似重复的、反复查不到的词）、`memo log`（某次会话送达和引用了哪些条目）、`memo sync`。手动整理用 `/sumistack:memo tidy`。详见[使用说明](docs/spec.md)。
+从 0.21 及更早版本升级的机器也要再运行一次：它会去掉旧版注册的 memo MCP 服务，并把 Claude Code 的权限规则改成允许读写记忆库的文件。手动整理用 `/sumistack:memo tidy`。详见[使用说明](docs/spec.md)。
 
 <br>
 
 ## 致谢与许可
 
 - [superpowers](https://github.com/obra/superpowers)、[gstack](https://github.com/garrytan/gstack)、[Waza](https://github.com/tw93/waza)
+- design 参考了 [impeccable](https://github.com/pbakaus/impeccable)、[emilkowalski/skills](https://github.com/emilkowalski/skills)、[interface-design](https://github.com/Dammyjay93/interface-design)、[shadcn/ui 的 skill](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn) 和 [design.md](https://github.com/google-labs-code/design.md) 的做法
 - deslop 改编自 Damir Sokolovsky 的 [unslop](https://github.com/heydamir/unslop)，`skills/deslop/` 沿用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 以 [MIT](LICENSE) 开源。更新记录见 [CHANGELOG.md](CHANGELOG.md)。

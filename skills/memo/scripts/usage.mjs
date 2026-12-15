@@ -18,13 +18,8 @@ function add(sum, call) {
   return sum;
 }
 
-// A memo tool however the client names the server: mcp__plugin_sumistack_memo__find in Claude
-// Code, mcp__sumistack_memo__find in Codex, mcp__memo__find from this repository's .mcp.json.
-const MEMO_TOOL = /(?:^|_)memo__(?:brief|find|keys|show|put|wrong|del)$/u;
-// SessionStart's notes, as read.mjs usage() writes them.
-const MEMO_NOTES = /^# \S+ memo · /u;
-const resultText = content => typeof content === "string" ? content
-  : Array.isArray(content) ? content.filter(block => block.type === "text").map(block => block.text).join("\n") : "";
+// What SessionStart hands over, as files.mjs context() writes it.
+const MEMO_NOTES = /^# Sumistack memory\n/u;
 
 // A rough token count for the text memo added, shown as an estimate: the model's tokenizer is not
 // available here. CJK characters count one token each, other characters one per four.
@@ -35,11 +30,10 @@ const estimate = text => {
 };
 
 // Claude Code: requests (subagents' too, from isSidechain records or the files under
-// <session>/subagents/) and the text memo added to the main conversation: SessionStart's notes
-// and memo tool results.
+// <session>/subagents/) and the text memo added to the main conversation at each SessionStart
+// (`calls` counts them: a compaction or a resume hands it over again).
 export function claudeUsage(records, subagentRecords) {
   const requests = new Map();
-  const memoCalls = new Set();
   const memo = { calls: 0, chars: 0, tokens_est: 0 };
   const count = text => { memo.chars += text.length; memo.tokens_est += estimate(text); };
   for (const record of [...records, ...subagentRecords]) {
@@ -52,19 +46,11 @@ export function claudeUsage(records, subagentRecords) {
         input: counted(usage.input_tokens, "input_tokens"), cache_read: counted(usage.cache_read_input_tokens, "cache_read_input_tokens"),
         cache_write: counted(usage.cache_creation_input_tokens, "cache_creation_input_tokens"), output: counted(usage.output_tokens, "output_tokens"),
       });
-      for (const block of record.message.content || []) if (block.type === "tool_use" && MEMO_TOOL.test(block.name)) memoCalls.add(block.id);
     }
     if (sidechain) continue;
-    if (record.type === "user" && Array.isArray(record.message?.content)) {
-      for (const block of record.message.content) {
-        if (block.type !== "tool_result" || !memoCalls.has(block.tool_use_id)) continue;
-        memo.calls += 1;
-        count(resultText(block.content));
-      }
-    }
     const attachment = record.attachment;
     if (attachment?.type === "hook_additional_context" && attachment.hookEvent === "SessionStart") {
-      for (const text of [attachment.content].flat()) if (MEMO_NOTES.test(text)) count(text);
+      for (const text of [attachment.content].flat()) if (MEMO_NOTES.test(text)) { memo.calls += 1; count(text); }
     }
   }
   return { requests: [...requests.values()], memo };

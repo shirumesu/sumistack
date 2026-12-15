@@ -64,7 +64,7 @@ Download [sumistack-skills.zip](https://github.com/shirumesu/sumistack/releases/
 git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
 ```
 
-This gives you only the Skills, not the Hooks, the memo tools or the `memo` command, so there is no memory.
+This gives you only the Skills, not the Hooks or the `memo` command: no memory is handed over at session start, and nothing is checked, archived or synced.
 
 </details>
 
@@ -77,67 +77,84 @@ This gives you only the Skills, not the Hooks, the memo tools or the `memo` comm
 | Skill | What it does |
 | --- | --- |
 | consider | Before you start, judge whether it is worth doing, how to do it, and what the choice locks in |
-| memo | Keep what the code cannot tell as a table of short entries: your preferences and corrections, and pitfalls that will recur. Stored in a local database and synced across machines and agents through a git repository; agents look entries up and save them with the plugin's memo tools, and you see every call and its result |
+| memo | Keep what the code cannot tell as Markdown files outside the project: your preferences and corrections, pitfalls that will recur, and the procedures and specs that do not fit in a line. Synced across machines and agents through a git repository; agents read and edit the files with their own tools, and a mechanical check runs at the end of each turn |
 | diagnose | Get a command that reproduces the problem, find the root cause, then fix it |
 | inspect | Review the change against the original request with a subagent in a fresh context. Runs when you ask, and the agent runs it once before reporting done when the request has several explicit requirements or comes from a written spec, issue or plan |
 | why | Find out why code is the way it is from commits, pull requests, issues and memory, with citations, keeping the record apart from inference and checking whether the original reason still holds |
+| design | A design-engineering process for product UI, with no visual style of its own: values live only in tokens, a second use extracts a component, components carry a level of finish and a class is raised together, every state is a decision, and the result is rendered off-screen and looked at; comes with a script that counts design values hard-coded in UI code |
 | deslop | Strip the AI-generated look from a product that already has a design language: audit each screen for bold small text, meaningless color, sparkle icons, repeated status, and off-grid spacing; you pick item by item, and only the picks are applied and written back to the design docs |
-
-### memo tools
-
-The plugin brings a local MCP server; agents read and write memory through it, and each call and its result shows in the conversation:
-
-| Tool | What it does |
-| --- | --- |
-| `brief` | Called once before the first task of a session: pinned entries, the situations worth a lookup, the common keys, at most 3,500 characters |
-| `find` | Before each task, a lookup by a few words; at most three entries |
-| `keys`, `show` | The keys; one entry with every field and its revision history |
-| `put`, `wrong`, `del` | Save or revise an entry (a similar one is refused until the agent chooses to replace it or add a new one); mark one wrong; delete one |
-
-### Hooks
-
-The Hooks put no entries into the context. They only do this:
-
-| When | What it does |
-| --- | --- |
-| Session start | Syncs the memory store and puts in two lines of basic use |
-| After `brief` or `find` | Records which entries the agent was shown |
-| End of each turn (subagents too) | Counts which entries the reply cited and updates their strength; syncs when something changed, and shows any failure |
 
 ### Memory
 
-Memory is a table of short entries. Each has 1 to 6 keys, the situation it applies to (`when`), what to do (`do`, at most 300 characters) and its source (`why`). The working copy is a SQLite file on this machine, `~/.agents/sumistack-state/memo.db`; `~/.agents/sumistack-memory` is a git repository, ideally a clone of your own private one, that carries the entries to your other machines. Nothing is added to the project:
+Memory is plain Markdown kept outside your projects, in a private git repository of your own cloned to `~/.agents/sumistack-memory`. Nothing is added to a project:
 
 ```text
 ~/.agents/sumistack-memory/
-  AGENTS.md                           your standing instructions, loaded by Claude Code and Codex themselves
-  projects/<project>/entries.jsonl    snapshot of one project's entries, one line each
-  projects/<project>/signals.tsv      snapshot of their strength
-  projects/<project>/docs/            long documents that do not fit in an entry
-  context/                            the shared scope, same layout
+  AGENTS.md                     your standing instructions, loaded by Claude Code and Codex themselves
+  sessions.json                 which projects' session archives include the conversation
+  context/                      the scope every project shares; same structure as below
+  projects/<project>/
+    MEMORY.md                   rules that apply to most tasks in this project, handed over whole at every session start
+    notes/<topic>.md            one-line entries by topic: pitfalls, facts, pointers
+    docs/<name>.md              what does not fit in a line: procedures, plans, references
+    design/ and the like        a folder that one skill or subject owns; the file named after the folder is its index
+    sessions/                   one archive per session, written by a hook
 ```
 
-Agents read and write only through the memo tools, never the store's files. Entries arrive only when the agent calls `brief` or `find`, each with a ceiling on what it returns, so the context they take does not grow with the number of entries.
+A new kind of memory is a new folder. Agents read and edit these files with their own file tools, so every read and every change shows in the conversation, and you can open or edit the same files on GitHub or in any editor.
 
-Strength does not use the calendar. An agent that acts on an entry cites it as `[m:<id>]` and the entry rises to the top level; an entry that ranked above a cited one in the same lookup and was not used takes a loss, and after enough losses drops a level, more slowly the more it has been used. Past the capacity the weakest entry becomes a shadow: still found by a lookup, and restored when it is used. Entries you stated and pinned entries are never evicted.
+**At every session start** a hook hands the agent one fixed text: the two `MEMORY.md` files (shared and this project's) and one line for every other memory file saying when to read it. What is handed over depends only on the files, never on matching your prompt; `memo map` prints it.
 
-On sync, `memo` merges two machines' entries one by one (the later change to an entry wins), so there is no conflict for you to resolve; `docs/` and `AGENTS.md` are ordinary files and go through git as usual.
+**Writing has mechanical limits.** At the end of each turn a hook checks the memory files that turn changed and sends the agent back to fix what fails:
 
-There is one `AGENTS.md`: `~/.claude/CLAUDE.md` keeps the single line `@~/.agents/sumistack-memory/AGENTS.md`, and `~/.codex/AGENTS.md` links to the same file.
+| Limit | Value |
+| --- | --- |
+| One `MEMORY.md` | At most 3,000 characters |
+| One entry | One line, at most 300 characters, ending in `[user date]` (you said it) or `[agent date]` (the agent concluded it, and must add `Why:` with what it saw) |
+| One sentence of an entry | At most 25 words, a CJK character counting as half; one instruction per sentence, condition first (from ASD-STE100 Simplified Technical English) |
+| A file under `notes/` | At most 8,000 characters; headings and entries only |
+| Any other memory file | At most 16,000 characters, opening with a `description` line that says when to read it (at most 160 characters) |
+| One folder | At most 12 memory files; past that, subfolders with an index |
 
-After installing the plugin, run this once per machine in a terminal (it needs Node.js 22.13 or newer, shows each change and asks first). It is also what registers the memo tools with Codex, in `~/.codex/config.toml`:
+What earns an entry, where it goes and how to word it are in the [memo skill](skills/memo/SKILL.md); the source of each number is in the [usage notes](docs/spec.md).
+
+**Past sessions** are archived per project (`sessions.json` decides which projects keep the conversation text). `memo search <words> --sessions` finds the past turns that hold the words, and `memo session <id> --turn <n>` reads around one.
+
+### Hooks
+
+| When | What it does |
+| --- | --- |
+| Session start | Sync the store; hand over the two `MEMORY.md` files and the file map |
+| End of each turn | Check the memory files the turn changed, archive the session, sync when something changed; a failure is shown to you |
+
+### The memo command
+
+| Command | What it does |
+| --- | --- |
+| `memo map` | Print what a session start hands the agent |
+| `memo search <words> [--sessions]` | Find lines in this project's and the shared memory; with `--sessions`, past sessions too |
+| `memo sessions`, `memo session <id>` | List past sessions; read part of one |
+| `memo check [--all]` | Check memory files against the limits above |
+| `memo sync` | Sync now |
+
+Sync is ordinary git: commit what changed here, rebase onto the remote, push. When two machines changed the same line it stops and names the files; resolve it with `git pull --rebase` in the store.
+
+There is one `AGENTS.md`: `~/.claude/CLAUDE.md` holds the single line `@~/.agents/sumistack-memory/AGENTS.md`, and `~/.codex/AGENTS.md` links to the same file.
+
+After installing the plugin, run this once per machine in a terminal (needs Node.js 22.13 or newer; it shows each change and asks before applying it):
 
 ```shell
 node <sumistack>/bin/sumistack.mjs memo setup <your-private-repository-url>
 ```
 
-The `memo` command in a terminal has every tool plus `memo pin`, `memo restore`, `memo review` (entries never used, possible duplicates, searches that keep finding nothing), `memo log` (what a session was given and cited) and `memo sync`; `/sumistack:memo tidy` is the manual cleanup. See the [usage guide](docs/spec.md).
+A machine upgraded from 0.21 or earlier runs it once more: it removes the memo MCP server those versions registered and changes Claude Code's permission rules to allow reading and editing the store's files. Tidy by hand with `/sumistack:memo tidy`. See the [usage notes](docs/spec.md).
 
 <br>
 
 ## Acknowledgments and license
 
 - [superpowers](https://github.com/obra/superpowers), [gstack](https://github.com/garrytan/gstack), [Waza](https://github.com/tw93/waza)
+- design draws on the practice of [impeccable](https://github.com/pbakaus/impeccable), [emilkowalski/skills](https://github.com/emilkowalski/skills), [interface-design](https://github.com/Dammyjay93/interface-design), [the shadcn/ui skill](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn) and [design.md](https://github.com/google-labs-code/design.md)
 - deslop is adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky; `skills/deslop/` stays under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 Released under the [MIT](LICENSE) license. The update history is in [CHANGELOG.md](CHANGELOG.md).

@@ -8,35 +8,13 @@
             "type": "command",
             "statusMessage": "Syncing Sumistack memory",
             "timeout": 60,
+            "additionalContextLimit": 10000,
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session_start.mjs\""
           }
         ]
       }
     ],
-    "PostToolUse": [
-      {
-        "matcher": "^mcp__.*memo__(brief|find|put|wrong|del)$",
-        "hooks": [
-          {
-            "type": "command",
-            "timeout": 10,
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/post_tool.mjs\""
-          }
-        ]
-      }
-    ],
     "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "timeout": 60,
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/stop.mjs\""
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
       {
         "hooks": [
           {

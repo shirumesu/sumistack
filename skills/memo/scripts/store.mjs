@@ -1,5 +1,5 @@
 // The memory store is a directory, normally a git clone, at ~/.agents/sumistack-memory. It holds the
-// snapshots of memo.db, long documents under <scope>/docs/, and the user's AGENTS.md.
+// memory files (Markdown), the session archives, and the user's AGENTS.md.
 // This module holds the paths and the git steps; sync.mjs puts them together.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -9,8 +9,6 @@ import path from "node:path";
 export const storeDir = () => path.join(os.homedir(), ".agents", "sumistack-memory");
 export const stateDir = () => path.join(os.homedir(), ".agents", "sumistack-state");
 
-// The generated snapshot files, by path relative to the store.
-export const isSnapshot = rel => /^(context|projects\/[^/]+)\/(entries\.jsonl|signals\.tsv)$/u.test(rel.split(path.sep).join("/"));
 // A project's session archive directory (see archive.mjs).
 export const isSessions = rel => /^projects\/[^/]+\/sessions$/u.test(rel.split(path.sep).join("/"));
 
@@ -50,7 +48,7 @@ export function unfinished(dir) {
   return ["MERGE_HEAD", "rebase-merge", "rebase-apply"].some(name => fs.existsSync(path.join(gitDir, name)));
 }
 
-// Commits local changes to hand-edited files, then fetches and rebases onto the upstream.
+// Commits local changes, then fetches and rebases onto the upstream.
 // Returns the upstream branch, or null for a store without one. Throws on any failure, with what
 // already happened, so the caller can show it.
 export function commitAndPull(dir, done) {

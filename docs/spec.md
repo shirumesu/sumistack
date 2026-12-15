@@ -1,37 +1,8 @@
-# Memory storage and sync
+# Memory: storage, limits and sync
 
-Sumistack's memory is a table of short entries. The working copy is a SQLite database on each machine; a git clone of a private repository you own carries the entries between machines. Agents read and write through the plugin's local memo MCP server, whose tools show each call and its result in the conversation, and never open the store's files. The `memo` command in a terminal does the same and the maintenance on top. Nothing runs outside your machine but the git remote.
+Sumistack's memory is plain Markdown in a git clone of a private repository you own, at `~/.agents/sumistack-memory`. Agents read and edit the files with their own file tools, so each read and each change shows in the conversation; you can open the same files on GitHub or in any editor. Two hooks do the rest: session start hands the agent the rules and a map of the files, and the end of each turn checks what was written, archives the session, and syncs. Nothing runs outside your machine but the git remote.
 
-## Layout
-
-```text
-~/.agents/sumistack-state/memo.db        this machine's database: every entry, its strength, its history
-~/.agents/sumistack-memory/              git clone of your private memory repository
-  projects/<project>/entries.jsonl       snapshot of a project's entries, one line each, sorted by id
-  projects/<project>/signals.tsv         snapshot of their strength
-  projects/<project>/docs/               long documents, plain Markdown
-  context/entries.jsonl, signals.tsv     the shared scope, seen from every project
-  context/docs/
-  AGENTS.md                              your standing instructions, loaded by Claude Code and Codex themselves
-```
-
-The database is the source. The snapshot files are generated from it on every sync, so the same database always produces the same text and the repository's history shows every change to an entry. Do not edit them by hand: the next sync overwrites them.
-
-`AGENTS.md` is the one copy of your instructions: `~/.claude/CLAUDE.md` holds the single line `@~/.agents/sumistack-memory/AGENTS.md`, and `~/.codex/AGENTS.md` is a symbolic link to the file (a copy on Windows, refreshed on every sync).
-
-## An entry
-
-| Field | Meaning | Limit |
-| --- | --- | --- |
-| id | Five lowercase letters or digits, assigned by `memo` | |
-| keys | The literal things that will show up again (tool, command, file, error text, service) plus a broad one | 1 to 6, 24 characters each |
-| when | The situation in which it applies | 60 characters |
-| do | What to do; the text an agent is shown | 300 characters |
-| why | The source and reason; shown by `memo show` | 200 characters |
-| origin | Said by the user, or judged by the agent | fixed at creation |
-| pin | Its `do` heads every `brief`; never weakens, never evicted | 8 per scope, `do` at most 160 characters |
-
-Anything longer than an entry is a Markdown file under `docs/` with one entry pointing at it. What earns an entry and how to write one is in the [memo skill](../skills/memo/SKILL.md).
+What earns an entry, where it goes and how to word it is in the [memo skill](../skills/memo/SKILL.md). This page is about where things are and what the hooks and the `memo` command do.
 
 ## Setup
 
@@ -44,73 +15,97 @@ node <sumistack>/bin/sumistack.mjs memo setup <private-repository-url>
 It shows each change and asks before applying it (`--yes` applies all):
 
 1. Clone the repository into `~/.agents/sumistack-memory`, or create a local repository when no URL is given. An existing folder without git is left alone and setup stops; move it aside first.
-2. Replace `~/.claude/CLAUDE.md` with the import line. If the store has no `AGENTS.md` yet, the current content moves into it; if both have different content, setup stops so you can merge them.
-3. Link `~/.codex/AGENTS.md` to the store's `AGENTS.md`, stopping if it has instructions of its own.
-4. Register the memo MCP server with Codex: write a launcher at `~/.agents/sumistack-state/codex-mcp.mjs` and add `[mcp_servers.sumistack_memo]` running it to `~/.codex/config.toml`. A Codex plugin cannot point its own MCP config at a file inside the plugin, so the launcher loads the server from the plugin directory named in `~/.agents/sumistack-state/codex-plugin-root`, which every Codex session start updates. After a plugin update the first session may still start the old server, or report that it is gone; the next session uses the new one.
-5. Update `~/.claude/settings.json`: allow `mcp__plugin_sumistack_memo__*` and `Bash(memo *)` so the tools and the command run without a prompt, allow reading the store's `docs/` directories, and set `autoMemoryEnabled: false` so Claude Code's own memory does not split notes off into a store other agents cannot see.
+2. Replace `~/.claude/CLAUDE.md` with the single line `@~/.agents/sumistack-memory/AGENTS.md`. If the store has no `AGENTS.md` yet, the current content moves into it; if both have different content, setup stops so you can merge them.
+3. Link `~/.codex/AGENTS.md` to the store's `AGENTS.md` (a copy on Windows, refreshed on every sync), stopping if it has instructions of its own.
+4. Remove what versions before 0.22 registered for their memo MCP server: the `[mcp_servers.sumistack_memo]` table in `~/.codex/config.toml` and its launcher under `~/.agents/sumistack-state`.
+5. Update `~/.claude/settings.json`: allow `Bash(memo *)` and reading and editing `~/.agents/sumistack-memory/**` without a prompt, drop the rules of the old MCP tools, and set `autoMemoryEnabled: false` so Claude Code's own memory does not split notes off into a store other agents cannot see.
 
 For Codex in `workspace-write` mode, setup prints the `writable_roots` entries to add to `~/.codex/config.toml` (the store and `~/.agents/sumistack-state`). It finally checks that the remote answers without a prompt; the hooks use your normal git credentials.
 
-## What a session receives
+### Coming from 0.21 or earlier
 
-No entry enters a session unless the agent asks for it with a tool, so everything it was given is in the conversation for you to see. Session start adds two lines only: what memory is, call `brief` first and `find` before each task, never touch the store's files. How to use each tool is in the tool's own description.
+Those versions kept memory as short entries in a SQLite database (`~/.agents/sumistack-state/memo.db`) with `entries.jsonl` and `signals.tsv` snapshots in the store. Nothing converts them for you: turn the entries into Markdown files by the rules of the memo skill, delete the snapshot files from the store, and run setup again on every machine. A machine still on an old version writes its snapshots back into the store at its next sync, so update the plugin there before you open a session.
 
-| Tool | What it returns |
-| --- | --- |
-| `brief` (once, before the first task; a subagent too) | At most 3,500 characters, whatever the number of entries: the pinned entries, "look up when" lines for entries that were used before or that you stated, and up to 30 keys chosen to cover the most entries |
-| `find` with a few words (before each task) | Up to three entries, each one line with the reason it ranked, and how many more matched |
-| `keys`, `show` | The keys; one entry in full |
-| `put`, `wrong`, `del` | What was saved, marked or deleted, or why a save was refused |
+## Where Things Live
 
-The plugin's hooks do the bookkeeping: session start syncs and records the session; after `brief` and `find` a hook records which entries the result showed (the MCP server cannot, as it does not know the current session after `/clear`); the end of each turn counts citations and syncs.
+```text
+~/.agents/sumistack-memory/           git clone of the user's private memory repository
+  AGENTS.md                           the user's standing instructions; Claude Code and Codex load it themselves
+  sessions.json                       which projects' session archives include the conversation
+  context/                            the shared scope, seen from every project
+    MEMORY.md, notes/, docs/, <area>/
+  projects/<project>/
+    MEMORY.md                         rules for most tasks in the project
+    notes/<topic>.md                  one-line entries by topic
+    docs/<name>.md                    long documents
+    <area>/<area>.md, ...             a folder one skill or subject owns; the file named after it is its index
+    sessions/<YYYY-MM>/<date>-<session>.json   one archive per session, written by the Stop hook
+~/.agents/sumistack-state/synced      when this machine last synced; nothing else is kept outside the store
+```
 
-`find` ranks by fixed rules, each deciding only when the ones before it tie: active before shadow; more of the query's words matched (a word that matches more than max(8, 10% of the entries) is not counted unless every word is like that); a match in a key before one in `when` before one in `do`; more of the uncounted broad words; level; uses; most recently used.
+Everything under `context/` and `projects/` except `sessions/` is memory: plain Markdown that agents read and edit with their file tools.
 
-## Strength and forgetting
+## What a Session Receives
 
-Nothing here uses the calendar: a project left alone for months loses nothing.
+SessionStart (startup, resume, clear, compaction, fork) syncs the store and hands the agent one text, which `memo map` prints:
 
-- An agent that acts on an entry cites it as `[m:<id>]`. A citation of an entry shown by `brief` or `find` earlier in the same session sets its level to 3 and adds one use, once per session.
-- An entry takes a loss only when it was in a `find` result, another entry of the same result was cited, and it ranked above that one. After `2 + floor(log2(uses + 1))` losses it drops a level, so the more an entry has been used, the slower it sinks.
-- A result in which nothing was cited changes nothing.
-- `wrong` sets the level to 0; marking an entry that is already at 0 deletes it. `put` with `replace` is a revision and keeps the level and uses.
-- Level only orders results. Entries leave `brief` only by eviction: past 300 active, unpinned, agent-origin entries in a scope, the weakest becomes a shadow. `find` still returns shadows, and a citation brings one back. Entries you stated are never evicted.
+1. Three lines on how memory works here.
+2. The body of `context/MEMORY.md` and of the project's `MEMORY.md`.
+3. A map of every other memory file of both scopes, each with its `description`. A folder's index file is listed first. When the map would pass its limit, folders collapse to one line, largest first, and the agent opens the folder's index for the rest.
+
+Nothing else is injected, and nothing is chosen by matching the prompt: the text depends only on the files.
+
+## Limits
+
+| What | Limit | Why this number |
+| --- | --- | --- |
+| A scope's `MEMORY.md` | 3,000 characters | Two of them plus the map stay under the 10,000 characters Claude Code passes from a hook, and near the 8 KB always-loaded index that kept full recall in Vercel's AGENTS.md evaluation |
+| The file map | 2,500 characters | Same budget |
+| An entry | 300 characters, one line | One fact per line is what a text search returns whole |
+| A sentence in an entry | 25 words; a CJK character counts as half | ASD-STE100: 20 words for an instruction, 25 for a description |
+| A notes file | 8,000 characters | Read whole before every edit, so it stays cheap |
+| Any other memory file | 16,000 characters | The size past which Anthropic's memory tool truncates a file view; one read stays a few thousand tokens |
+| A file's `description` | 160 characters, one line | It is paid for in every session |
+| Memory files in one folder | 12 | A folder a reader can take in at a glance; past it, subfolders with an index |
+
+The Stop hook checks the memory files a turn changed and, once per set of problems, sends the agent back to fix them; the same problems a second time are shown to the user instead. `memo check [--all]` runs the check on demand.
 
 ## Sync
 
-Merging is done by `memo`, not by git:
+Session start always syncs. The end of a turn syncs when a memory file changed since the last sync, or when only session archives did and the last sync is more than 30 minutes old.
 
-1. The snapshot files in the working tree are put back as committed.
-2. Other changes (`docs/`, `AGENTS.md`) are committed, fetched and rebased as ordinary files. When this machine and the remote changed the same lines of one, the rebase is aborted, nothing is pushed, and the message names the files: resolve it with `git pull --rebase` in the store.
-3. The snapshots, now the remote's latest, are merged into the database entry by entry: the newer content wins and the other version is kept in the local history; the newer strength wins. A deletion is a state of the entry, so another machine cannot bring it back.
-4. The snapshots are exported; when they changed they are committed alone and pushed.
-5. When the push fails, that commit is undone (the database keeps everything); when the remote moved, the sync starts again, at most three times.
+A sync commits what changed on this machine, rebases onto the remote, and pushes; when the push is rejected because the remote moved, it starts again, at most three times. Memory files are plain text, so git merges them. When this machine and the remote changed the same lines, the rebase is aborted, nothing is pushed, and the message names the files: resolve it with `git pull --rebase` in the store. Any failure is shown to the user.
 
-Session start always syncs. The end of a turn syncs when entries or hand-edited files changed, or when only strength changed and the last sync is more than 30 minutes old. Any failure is shown to you.
+## Session Archives
 
-## Project names
+The Stop hook rewrites the session's archive at the end of every turn: its token usage always, and the conversation (the user's and the agent's text, one line per tool call, secrets masked, no tool results or thinking) only for projects that `sessions.json` allows:
 
-The project name is the main repository root's directory name for Git repositories and linked worktrees, the common Git directory's name for separate metadata or bare repositories, and the directory name otherwise, normalized to lowercase with hyphens. Equal names share memory across machines and clones. When a workspace's own name has no memory, the nearest parent directory below home whose name has some owns it; `~/.agents/sumistack-state/roots.json` records project roots so that match does not take a same-named project elsewhere.
+```json
+{ "dialogue": "*", "except": ["work-project"] }
+```
+
+`dialogue` is `"*"` or a list of project names; without the file no conversation is archived.
+
+## Project Names
+
+The project name is the main repository root's directory name for Git repositories and linked worktrees, the common Git directory's name for separate metadata or bare repositories, and the directory name otherwise, normalized to lowercase with hyphens. Equal names share memory across machines and clones. A workspace whose own name has no memory belongs to the nearest parent directory below home whose name has some. Claude desktop's scratch workspaces share the project `scratch`.
 
 ## Commands
 
-Every tool is also a command, for you in a terminal: `memo <command>` in Claude Code, where the plugin's `bin/` is on PATH; `node <sumistack>/bin/memo <command>` elsewhere. `sumistack memo <command>` is the same set.
+`memo <command>` in Claude Code, where the plugin's `bin/` is on PATH; `node <sumistack>/bin/memo <command>` elsewhere.
 
 | Command | Effect |
 | --- | --- |
-| `brief` | What the `brief` tool returns |
-| `find <word> [word...]` | Look entries up in this project and the shared scope |
-| `keys [word]` | The common keys; with a word, the keys that match it and the keys used beside them |
-| `put --keys ... --when ... --do ... [--why ...]` | Save an entry. `--user`: you said it. `--shared`: every project. `--pin`. Refuses likely secrets and over-long fields; when a similar entry exists it prints it and asks for `--replace <id>` or `--new` |
-| `del`, `restore`, `pin`, `unpin`, `wrong`, `mv <id> --shared` | Manage one entry by id |
-| `show <id>` | Every field, the strength and the revision history |
-| `review` | Entries worth a look: never used, at level 0, deleted as wrong, possible duplicates, brought back from shadow, and searches that keep finding nothing |
-| `log [--session <id>]` | What a session was given and what it cited |
+| `map` | The text a session start hands over for this project |
+| `search <word> [word...] [--sessions] [--limit <n>]` | Lines of this project's and the shared memory that hold the words; with `--sessions`, also the turns of past sessions that hold every word |
+| `sessions [--limit <n>]` | This project's archived sessions, newest first |
+| `session <id> [--turn <n>]` | The turns around turn n of one session, or its first turns |
+| `check [--all]` | Check this project's and the shared memory, or every project's; exits 1 on a problem |
 | `sync` | Sync now |
-| `setup [<url>] [--yes]` | The setup above |
+| `setup [<url>] [--yes]` | Clone or create the store and wire Claude Code and Codex to it, asking before each change |
 
-## When memory misleads
+## When Memory Misleads
 
-`memo log --session <id>` shows which entries a session was given and which it cited. `memo show <id>` gives an entry's source and history. Fix the entry with `memo put --replace <id>`, mark it with `memo wrong <id>`, or remove it with `memo del <id>` (or ask the agent to, with the tools); `/sumistack:memo tidy` walks through `memo review` with you.
+Everything a session was given is in files you can read: `memo map` prints the session-start text for the current project, and the store's git history shows who changed which line and when (`git log -p -- <file>` in the store). Correct a wrong line or delete it, yourself or by asking the agent; `/sumistack:memo tidy` walks through a cleanup with you.
 
 See [installation](install.md).

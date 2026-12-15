@@ -2,9 +2,9 @@
 
 This document is for the AI agent that performs the installation. Install only Sumistack, verify the selected install path, and report the result.
 
-Plugin Hooks, the memo MCP server and the `memo` command require Node.js 22.13 or newer (they use the built-in `node:sqlite`) and `git` on the host's PATH. Check `node --version` and `git --version` for plugin methods; report missing prerequisites rather than claiming Hooks are operational from file presence alone. No npm install or hosted service is needed. Skills-only methods have no Hooks, no memo tools and no `memo` command, so they have no memory.
+Plugin Hooks and the `memo` command require Node.js 22.13 or newer and `git` on the host's PATH. Check `node --version` and `git --version` for plugin methods; report missing prerequisites rather than claiming Hooks are operational from file presence alone. No npm install or hosted service is needed. Skills-only methods have no Hooks, no memo tools and no `memo` command, so they have no memory.
 
-Memory lives outside every project: entries in a local SQLite database under `~/.agents/sumistack-state`, synced through `~/.agents/sumistack-memory`, a git clone of a repository the user owns (see [memory storage](spec.md)). Creating or cloning it and pointing `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.claude/settings.json` at it is `sumistack memo setup`, a separate step the user runs and confirms; it is not part of installation. Do not migrate unrelated projects as part of an installation.
+Memory lives outside every project: plain Markdown files in `~/.agents/sumistack-memory`, a git clone of a repository the user owns (see [memory storage](spec.md)). Creating or cloning it and pointing `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.claude/settings.json` at it is `sumistack memo setup`, a separate step the user runs and confirms; it is not part of installation. Do not migrate unrelated projects as part of an installation.
 
 ## Boundaries
 
@@ -29,9 +29,11 @@ The required skills are:
 ```text
 consider
 deslop
+design
 diagnose
 inspect
 memo
+why
 ```
 
 ## Method: Codex Plugin
@@ -61,24 +63,25 @@ Local plugins are copied into `~/.codex/plugins/cache/sumistack/sumistack/local/
 ```text
 sumistack
   .claude-plugin/plugin.json
-  codex.mcp.json
   bin/sumistack.mjs
   bin/memo
   skills/consider/SKILL.md
   skills/deslop/SKILL.md
+  skills/design/SKILL.md
+  skills/design/scripts/census.mjs
   skills/diagnose/SKILL.md
   skills/inspect/SKILL.md
   skills/memo/SKILL.md
   skills/memo/references/storage.md
   skills/memo/scripts/cli.mjs
-  skills/memo/scripts/mcp.mjs
+  skills/memo/scripts/files.mjs
+  skills/why/SKILL.md
   hooks/hooks.json
   hooks/session_start.mjs
-  hooks/post_tool.mjs
   hooks/stop.mjs
 ```
 
-Run `node <plugin>/bin/memo --help` and confirm it prints the command list (brief, find, keys, put and the rest). Codex gets the memo MCP server (`sumistack_memo`) only from memory setup below, not from the plugin. Codex asks the user to review and trust plugin Hooks (Review hooks in the composer, or `/hooks` in the CLI); a changed Hook needs trusting again after an update. Termination condition: `sumistack` is installed and enabled, or plugin source addition succeeded but host enablement requires user interaction that the agent cannot perform.
+Run `node <plugin>/bin/memo --help` and confirm it prints the command list (map, search, check, sync and the rest). Codex asks the user to review and trust plugin Hooks (Review hooks in the composer, or `/hooks` in the CLI); a changed Hook needs trusting again after an update. Termination condition: `sumistack` is installed and enabled, or plugin source addition succeeded but host enablement requires user interaction that the agent cannot perform.
 
 ## Method: Claude Plugin
 
@@ -93,24 +96,25 @@ Use this for Claude Code when plugin marketplace installation is available.
 ```text
 sumistack
   .claude-plugin/plugin.json
-  .mcp.json
   bin/sumistack.mjs
   bin/memo
   hooks/hooks.json
   hooks/session_start.mjs
-  hooks/post_tool.mjs
   hooks/stop.mjs
   skills/consider/SKILL.md
   skills/deslop/SKILL.md
+  skills/design/SKILL.md
+  skills/design/scripts/census.mjs
   skills/diagnose/SKILL.md
   skills/inspect/SKILL.md
   skills/memo/SKILL.md
   skills/memo/references/storage.md
   skills/memo/scripts/cli.mjs
-  skills/memo/scripts/mcp.mjs
+  skills/memo/scripts/files.mjs
+  skills/why/SKILL.md
 ```
 
-Run `node <plugin>/bin/memo --help` and confirm it prints the command list (brief, find, keys, put and the rest), and confirm the host lists the plugin's `memo` MCP server. Termination condition: `sumistack` is installed and enabled, or plugin source addition succeeded but host enablement requires user interaction that the agent cannot perform.
+Run `node <plugin>/bin/memo --help` and confirm it prints the command list (map, search, check, sync and the rest). Termination condition: `sumistack` is installed and enabled, or plugin source addition succeeded but host enablement requires user interaction that the agent cannot perform.
 
 ## Method: Skills Zip
 
@@ -145,10 +149,12 @@ unzip sumistack-skills.zip -d <skills-dir>
   sumistack/
     consider/SKILL.md
     deslop/SKILL.md
+    design/SKILL.md
     diagnose/SKILL.md
     inspect/SKILL.md
     memo/SKILL.md
     memo/references/storage.md
+    why/SKILL.md
 ```
 
 If the host does not scan nested directories, ask before moving the skill directories directly under `<skills-dir>`.
@@ -174,10 +180,12 @@ git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
   sumistack/
     skills/consider/SKILL.md
     skills/deslop/SKILL.md
+    skills/design/SKILL.md
     skills/diagnose/SKILL.md
     skills/inspect/SKILL.md
     skills/memo/SKILL.md
     skills/memo/references/storage.md
+    skills/why/SKILL.md
 ```
 
 If the host does not scan nested directories, ask before creating links or copying skill directories directly under `<skills-dir>`.
@@ -198,7 +206,7 @@ After a plugin install, tell the user how to set up memory on this machine and l
 node <plugin>/bin/sumistack.mjs memo setup <private-repository-url>
 ```
 
-Without a URL it creates a local repository with no remote. Under Codex it also registers the memo MCP server in `~/.codex/config.toml`; until then Codex has no memo tools. Run it yourself only when the user asks, and pass `--yes` only when they want every change applied unseen. It stops, changing nothing, when `~/.agents/sumistack-memory` exists without git or when the user's existing instructions would be overwritten.
+Without a URL it creates a local repository with no remote. On a machine upgraded from 0.21 or earlier it also removes the memo MCP server those versions registered with Codex. Run it yourself only when the user asks, and pass `--yes` only when they want every change applied unseen. It stops, changing nothing, when `~/.agents/sumistack-memory` exists without git or when the user's existing instructions would be overwritten.
 
 ## Completion
 

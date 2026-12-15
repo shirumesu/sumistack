@@ -1,29 +1,22 @@
 // The one command surface behind `memo <command>` (bin/memo) and `sumistack memo <command>` (bin/sumistack.mjs).
+// Memory itself is read and written with file tools; these commands search it, check it and sync it.
 import { setup } from "./setup.mjs";
 
 const HELP = `Usage: memo <command>   (the same as sumistack memo <command>)
 
-  brief                   Pinned entries, "look up when" lines and the common keys.
-  find <word> [word...]   Up to 3 entries for these words, from this project and the shared scope.
-  keys [word]             The common keys, or the keys that match a word.
-  put --keys k1,k2 --when "<situation>" --do "<what to do>" [--why "<source and reason>"]
-      [--group <name>] [--pin] [--user] [--shared] [--replace <id> | --new]
-                          Save an entry. --user: the user said it. --shared: it holds for every project.
-                          --replace <id>: revise that entry; keeps its id, level and uses, and its why
-                          and group unless given. --new: save although a similar entry exists.
-  del <id>, restore <id>  Delete an entry; bring a deleted or shadowed one back.
-  pin <id>, unpin <id>    A pinned entry opens every session (at most 8 per scope; do at most 160 characters).
-  wrong <id>              The entry is wrong: level 0; marking it again deletes it.
-  mv <id> --shared        Move an entry to the shared scope.
-  show <id>               Every field, its strength and its revision history.
-  review                  Entries worth a look: never used, weak, wrong, duplicates, most used, failed searches.
-  log [--session <id>]    What a session was given and what it cited (default: this or the latest session).
-  replay                  Replay this machine's logged lookups against the current ranking: how often the
-                          first query found the entry that was used.
-  sync                    Sync the store with its remote now.
+  map                       What a session start hands the agent for this project: the rules of both
+                            MEMORY.md files and the map of every other memory file.
+  search <word> [word...]   Lines of this project's and the shared memory that hold the words.
+      [--sessions]          Also the turns of this project's past sessions that hold every word.
+      [--limit <n>]         At most n results (default 20 lines, 10 turns; never more than 50).
+  sessions [--limit <n>]    This project's archived sessions, newest first.
+  session <id> [--turn <n>] Part of one session: the turns around n, or its first turns.
+  check [--all]             Check this project's and the shared memory against the limits and the
+                            entry format; --all checks every project. Exits 1 when something fails.
+  sync                      Sync the store with its remote now.
   setup [<repository-url>] [--yes]
-                          Clone or create ~/.agents/sumistack-memory and wire Claude Code and Codex to it.
-                          Shows each change and asks first; --yes applies them all.`;
+                            Clone or create ~/.agents/sumistack-memory and wire Claude Code and Codex to it.
+                            Shows each change and asks first; --yes applies them all.`;
 
 // Flags take a value unless listed as switches; --name=value also works.
 function parse(args, flags, switches = []) {
@@ -42,60 +35,43 @@ function parse(args, flags, switches = []) {
   return { options, positional };
 }
 
-const session = () => process.env.CLAUDE_CODE_SESSION_ID || null;
+function count(value, name) {
+  if (value === null) return undefined;
+  if (!/^[1-9]\d*$/u.test(value)) throw new Error(`--${name} needs a positive whole number, not "${value}".`);
+  return Number(value);
+}
 
 export async function main(args) {
   const [command, ...rest] = args;
   if (!command || command === "--help" || command === "-h" || command === "help") { console.log(HELP); return; }
   if (command === "setup") return setup(rest);
-  // The database modules load only past this point, so `setup` and `--help` work on any Node.
-  const memo = await import("./memo.mjs");
-  const read = await import("./read.mjs");
+  const { options, positional } = parse(rest, ["limit", "turn"], ["sessions", "all"]);
   const { resolveProject } = await import("./project.mjs");
-  const project = () => resolveProject(process.cwd());
-  const { options, positional } = parse(rest, ["keys", "when", "do", "why", "group", "replace", "session"], ["pin", "user", "shared", "new"]);
+  const project = () => resolveProject(process.cwd()).projectId;
   const say = text => console.log(text);
-  // A write from a shell in a session is recorded like the MCP tools' (the hook does those).
-  const wrote = (tool, text) => {
-    if (session() !== null) memo.recordWrite({ session: session(), project: project(), tool, text });
-    return text;
-  };
-  const idOf = (positional, command) => {
-    if (positional.length !== 1) throw new Error(`Usage: memo ${command} <id>`);
-    return memo.parseId(positional[0]);
-  };
   switch (command) {
-    // Recorded like the MCP tools' results (an agent may run these in a shell). A find without a
-    // session still counts toward `memo review`'s searches that found nothing.
-    case "brief": {
-      const text = read.brief(project());
-      if (session() !== null) read.record({ session: session(), project: project(), via: "start", query: null, text });
-      return say(text);
+    case "map": return say((await import("./files.mjs")).context(project()));
+    case "search": {
+      const search = await import("./search.mjs");
+      say(search.searchMemory(project(), positional, count(options.limit, "limit")));
+      if (options.sessions) say(`\n${search.searchSessions(project(), positional, count(options.limit, "limit"))}`);
+      return;
     }
-    case "find": {
-      const words = (await import("./rank.mjs")).queryWords(positional.join(" "));
-      const text = read.find(project(), words);
-      read.record({ session: session(), project: project(), via: "find", query: words.join(" "), text });
-      return say(text);
+    case "sessions": return say((await import("./search.mjs")).listSessions(project(), count(options.limit, "limit")));
+    case "session": {
+      if (positional.length !== 1) throw new Error("Usage: memo session <id> [--turn <n>]");
+      return say((await import("./search.mjs")).readSession(project(), positional[0], count(options.turn, "turn") ?? null));
     }
-    case "keys": return say(read.keys(project(), positional.length ? positional.join(" ") : null));
-    case "put": {
-      for (const name of ["keys", "when", "do"]) if (options[name] === null) throw new Error(`memo put needs --${name}: memo put --keys k1,k2 --when "<situation>" --do "<what to do>" [--why "<source and reason>"] (memo --help for the rest).`);
-      if (positional.length) throw new Error(`Unexpected argument "${positional[0]}"; quote values that contain spaces.`);
-      return say(wrote("put", memo.putFrom({ ...options, keys: options.keys.split(",") }, project(), session())));
+    case "check": {
+      const { check } = await import("./check.mjs");
+      const { SHARED, projectScope } = await import("./files.mjs");
+      const { knownProjects } = await import("./project.mjs");
+      const scopes = [SHARED, ...(options.all ? [...knownProjects()].sort() : [project()]).map(projectScope)];
+      const problems = scopes.flatMap(scope => check(scope));
+      say(problems.length ? problems.join("\n") : `${scopes.join(", ")}: no problems.`);
+      if (problems.length) process.exitCode = 1;
+      return;
     }
-    case "del": return say(wrote("del", memo.del(idOf(positional, command))));
-    case "restore": return say(memo.restore(idOf(positional, command)));
-    case "pin": return say(memo.pin(idOf(positional, command)));
-    case "unpin": return say(memo.unpin(idOf(positional, command)));
-    case "wrong": return say(wrote("wrong", memo.wrong(idOf(positional, command))));
-    case "mv":
-      if (!options.shared) throw new Error("Usage: memo mv <id> --shared");
-      return say(memo.mv(idOf(positional, command), "context"));
-    case "show": return say(memo.show(idOf(positional, command)));
-    case "review": return say(memo.review(project()));
-    case "log": return say(memo.log(options.session === null ? session() : options.session));
-    case "replay": return say((await import("./replay.mjs")).replay());
     case "sync": {
       const { sync } = await import("./sync.mjs");
       const result = sync();

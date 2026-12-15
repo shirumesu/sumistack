@@ -5,19 +5,22 @@ The docs are what one session leaves for the next. Without them every session re
 ## Where They Live
 
 - The project already has design docs (in the repository, a memory store, an exported wiki): use those and keep their file names. Add only what is missing.
-- It has none: create them where the project keeps documents meant for agents. With Sumistack memory that is `docs/design.md` and `docs/design/` in the project's store, plus one pointer entry (see the memo skill). Put them in the repository only when the project's instructions say design docs belong there.
+- It has none: create them where the project keeps documents meant for agents. With Sumistack memory that is the `design/` folder of the project's memory (`~/.agents/sumistack-memory/projects/<project>/design/`), which follows the memo skill's rules: every file opens with a `description` line, and session start lists the folder. Put them in the repository only when the project's instructions say design docs belong there.
 - Instructions from the project or the user about where documents may be written outrank this file. When they leave no place (no existing design docs, no location for agent documents, a rule against adding docs to the repository), do not invent one: put what you would have recorded (spec blocks, decisions, gaps) in your report and ask the owner once where design docs should live.
 - Check that the project's standing instructions or memory point at the index, so UI work in a later session starts from it.
 
 ## Files
 
 ```text
-design.md               index: feel, principles, decisions, map          at most 150 lines
-design/foundations.md   what each token is for, and the rules between tokens
-design/components.md    inventory, specs, ledger, raw-to-component table
-design/patterns.md      compositions and behavior rules
-design/screens.md       per screen: purpose, priority, exceptions         at most 10 lines a screen
+design/
+  design.md             index: feel, principles, decisions, map          at most 150 lines
+  foundations.md        what each token is for, and the rules between tokens
+  components.md         inventory, specs, ledger, raw-to-component table
+  patterns.md           compositions and behavior rules
+  screens.md            per screen: purpose, priority, exceptions         at most 10 lines a screen
 ```
+
+One folder holds all of it, and `design.md` is the way in: it says what each other file is for, so a later session opens one file and knows where to go next. Design knowledge scattered over a dozen sibling notes is found by nobody.
 
 ### design.md
 
@@ -64,7 +67,7 @@ Per screen: what it is for, what is primary on it, and each exception it takes f
 
 - Write rules, exceptions, and reasons. Delete any sentence that restates what the code does.
 - One home per fact; other places link to it.
-- A spec block is at most 15 lines. A file past about 400 lines splits by component class.
+- A spec block is at most 15 lines. A file past about 400 lines (in Sumistack memory, 16,000 characters) splits by component class into a subfolder with its own index, listed in `design.md`.
 - Update the docs in the same change as the code. When a doc and the code disagree, the code wins: fix the doc and say so in the report.
 - Prune on every system pass: specs of deleted components, exceptions that no longer exist, gaps that were closed.
 
