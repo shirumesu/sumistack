@@ -45,6 +45,7 @@ Gaps:      none
 ```
 
 - `Role` includes what the component is not for, naming the component that is.
+- An action the component performs gets its row of the action table ([flow.md](flow.md#action-table)) under `Actions`.
 - `States` and `Motion` record what changes and which token drives it, not how it is coded.
 - `Contexts` lists the surfaces and neighbors it has been verified on. Using it somewhere new means verifying there and adding the context.
 - `Gaps` lists every item of [done.md](done.md) the component does not meet. An honest gap is worth more than an optimistic level.

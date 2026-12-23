@@ -19,13 +19,12 @@ The owner's adjectives go in `design.md`, each with the parameters that carry it
 
 ## Response
 
-- **Acknowledge within 100 ms.** That is the limit for feeling instantaneous; about 1 s keeps the flow of thought; about 10 s loses attention.
+- **Limits**: 100 ms feels instantaneous, about 1 s keeps the flow of thought, about 10 s loses attention. What an action does within them is [flow.md](flow.md#rules).
 - **Show the press on pointer-down**; commit on release; cancel when the pointer drags away.
 - **Hover**: highlight at once. Content revealed by hover waits until the pointer rests 300–500 ms and hides only after it has been outside for as long.
 - **Tooltips**: the first waits 500–700 ms; the next ones within a short window appear immediately, without animation; on keyboard focus they show at once.
 - **Submenus** use a safe triangle toward the open panel, not a delay.
 - **Never block input for an animation.**
-- **Optimistic by default**: an action that nearly always succeeds takes effect at once and reconciles afterwards; on failure it rolls back and says so.
 
 ## Loading
 
@@ -94,9 +93,7 @@ Heaviness comes from boundaries and contrast more than from color.
 - **One device per edge.** A surface separates from its parent by a fill step, a hairline, or a shadow. Choose one per elevation level and theme: commonly fill steps for resting surfaces, a shadow for floating ones, and a hairline only where fills and shadows cannot separate (floating surfaces in a dark theme). All three on one edge reads as a frame.
 - **Check every background.** A hairline that disappears against the page becomes a pale frame once a scrim dims the page.
 - **Controls at rest have no outline.** Hover changes the fill; focus adds the ring. Row siblings share one treatment.
-- **Nested radii** follow inner = outer − gap.
 - **Hierarchy from size and color before weight.** Small text stays regular. A selected item does not turn bold.
-- **Rhythm**: space inside a group, between groups, and between sections sits on three different scale steps.
 - **A color budget**: the accent marks one thing per view; status colors mark exceptions only.
 - **Shadows**: one light direction, one recipe per level, low alpha, tinted rather than pure black.
 - **Subtract first.** When something looks heavy, remove a device before adjusting one.

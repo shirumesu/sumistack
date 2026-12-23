@@ -14,7 +14,7 @@ For each interactive element:
 - **Focus**, a visible ring for keyboard focus only (focus-visible), at 3:1 against what is behind it, never clipped by the container.
 - **Selected, checked, or current**, distinct from hover and from focus.
 - **Disabled**: looks unavailable, takes no hover, press, or focus, and says why where it would otherwise puzzle.
-- **Busy**: an action in flight keeps the control's size, shows progress in place, and refuses a second submit.
+- **Busy**: an action in flight keeps the control's size, shows progress in place, does not start twice, and offers a way to stop. It disables nothing but itself.
 - **Invalid, warning, read-only**, where the element holds a value.
 - **Dragged and drop target**, where it can be moved.
 
@@ -38,7 +38,7 @@ For each view or data-bound component:
 - The longest realistic string, and that string 30% longer. Translated text runs 1.3 to 3 times the length of English, and short labels grow the most.
 - The shortest and the empty value.
 - One long unbroken token (a URL, a file name).
-- Wrap or truncate is decided per text. Truncated text has a way to be read in full.
+- Wrap or truncate is decided per text ([layout.md](layout.md#fit)). Truncated text has a way to be read in full.
 - Numbers that change use tabular figures and do not shift their neighbors.
 - A missing image or avatar has a fallback with the same size.
 - Mixed scripts (CJK beside Latin) sit on one baseline at one optical size.
@@ -69,7 +69,7 @@ For each view or data-bound component:
 ## 7. Contexts
 
 - On every surface it is placed on: page, panel, floating surface, over media, and under a scrim.
-- Beside its usual neighbors: row siblings share height, radius, fill, and border treatment.
+- Beside its usual neighbors: row siblings share height, radius, fill, and border treatment, and content lines up with the container's other content on both sides ([layout.md](layout.md#one-line)).
 - Inside a scroll container: clipping, edge fades, sticky parts.
 - Nested inside itself or a sibling, when that can happen.
 
@@ -81,13 +81,13 @@ For each view or data-bound component:
 - A reduced-motion form exists.
 - Nothing loops unless it shows live activity.
 
-## 9. Feedback
+## 9. Flow and Feedback
 
-- Every action is acknowledged within 100 ms.
-- A wait shows progress according to its length ([feel.md](feel.md#loading)).
-- Results appear where the user is looking; a toast is for results that happen elsewhere.
-- Reversible actions take effect at once and offer undo. A confirmation is only for actions that are destructive, irreversible, and uncommon; it names the object and labels its buttons with verbs.
-- Nothing can be submitted twice.
+- Every action has its row in the action table ([flow.md](flow.md#action-table)) with no empty cell.
+- Each one passes the six probes: slow, fails, again, another, leaves, returns.
+- A wait shows progress according to its length ([feel.md](feel.md#loading)) and can be stopped.
+- Results and errors appear where the user is looking; a toast is for results that happen elsewhere.
+- A confirmation is only for actions that are destructive, irreversible, and uncommon; it names the object and labels its buttons with verbs. Everything else offers undo.
 
 ## 10. System
 

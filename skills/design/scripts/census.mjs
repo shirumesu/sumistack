@@ -16,7 +16,8 @@ const USAGE = `Usage: census.mjs [path...] [--tokens <path>...] [--only <categor
   --only     Limit the report to these categories.
   --top      How many values, strays and files to list per category (default 8).
   --json     Print the full result as JSON (save it to compare later).
-  --compare  A saved --json result: print the change per category and exit 1 if any use-site count rose.`;
+  --compare  A saved --json result for the same paths: print the change per category and exit 1 if any use-site
+             count rose.`;
 
 const FAMILY = {
   '.dart': 'dart',
@@ -383,13 +384,21 @@ function report(result, options) {
 function compare(result, baselinePath, options) {
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'));
   const names = options.only.length ? options.only : ORDER;
+  // Another set of paths would show moved scope as drift.
+  const scope = (roots) => [...roots].sort().join(' ');
+  if (scope(baseline.roots) !== scope(result.roots)) {
+    fail(`${baselinePath} covers ${scope(baseline.roots)}; this run covers ${scope(result.roots)}. Compare the same paths, from the same directory, or save a new baseline`);
+  }
   const lines = [`Compared with ${baselinePath}`];
   let rose = false;
+  let [totalBefore, totalAfter] = [0, 0];
   for (const name of names) {
     if (!baseline.categories[name]) throw new Error(`${baselinePath} has no category ${name}; save a new baseline with --json`);
     const before = baseline.categories[name].sites;
     const after = result.categories[name].sites;
     const delta = after.length - before.length;
+    totalBefore += before.length;
+    totalAfter += after.length;
     const key = (site) => `${site.file}\u0000${site.value}`;
     const had = new Map();
     for (const site of before) had.set(key(site), (had.get(key(site)) ?? 0) + 1);
@@ -404,7 +413,8 @@ function compare(result, baselinePath, options) {
     if (added.length > options.top) lines.push(`  … +${added.length - options.top} more`);
     if (delta > 0) rose = true;
   }
-  lines.push(rose ? 'Use-site literals rose.' : 'No category rose.');
+  lines.push(`Total use-site literals: ${totalBefore} → ${totalAfter}`);
+  lines.push(rose ? 'At least one category rose.' : 'No category rose.');
   return { text: lines.join('\n'), rose };
 }
 

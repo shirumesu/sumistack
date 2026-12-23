@@ -6,7 +6,7 @@ The docs are what one session leaves for the next. Without them every session re
 
 - The project already has design docs (in the repository, a memory store, an exported wiki): use those and keep their file names. Add only what is missing.
 - It has none: create them where the project keeps documents meant for agents. With Sumistack memory that is the `design/` folder of the project's memory (`~/.agents/sumistack-memory/projects/<project>/design/`), which follows the memo skill's rules: every file opens with a `description` line, and session start lists the folder. Put them in the repository only when the project's instructions say design docs belong there.
-- Instructions from the project or the user about where documents may be written outrank this file. When they leave no place (no existing design docs, no location for agent documents, a rule against adding docs to the repository), do not invent one: put what you would have recorded (spec blocks, decisions, gaps) in your report and ask the owner once where design docs should live.
+- Instructions from the project or the owner about where documents may be written outrank this file. When they leave no place (no existing design docs, no location for agent documents, a rule against adding docs to the repository), do not invent one: put what you would have recorded (spec blocks, decisions, gaps) in your report and ask the owner once where design docs should live.
 - Check that the project's standing instructions or memory point at the index, so UI work in a later session starts from it.
 
 ## Files
@@ -34,7 +34,7 @@ One folder holds all of it, and `design.md` is the way in: it says what each oth
   ```
 
   Write a correction at the level of the component class it applies to, with the owner's words. Rejected entries are never pruned: they are what stops the next session, or the next outside review, from proposing the same thing.
-- **Map.** Where the token source and the shared components live in code, the commands for the census and for rendering state sheets, and the other doc files.
+- **Map.** Where the token source and the shared components live in code, which lint rules guard them, the commands for the census and for rendering state sheets, and the other doc files.
 
 ### foundations.md
 
@@ -57,7 +57,7 @@ The index, one spec block per component, and the table of raw APIs that must not
 
 ### patterns.md
 
-Rules for compositions that recur, each with its threshold: when feedback is a toast, inline text, or a dialog; confirm versus undo; which loading treatment at which wait; what an empty state offers; when validation runs; page templates and their spacing. A rule here is cited by screens, never restated.
+Rules for compositions that recur, each with its threshold: how actions behave (the rules of [flow.md](flow.md#rules) this product adopts, and where it differs); when feedback is a toast, inline text, or a dialog; confirm versus undo; which loading treatment at which wait; what an empty state offers; when validation runs; page templates and their spacing. A rule here is cited by screens, never restated.
 
 ### screens.md
 
@@ -68,6 +68,7 @@ Per screen: what it is for, what is primary on it, and each exception it takes f
 - Write rules, exceptions, and reasons. Delete any sentence that restates what the code does.
 - One home per fact; other places link to it.
 - A spec block is at most 15 lines. A file past about 400 lines (in Sumistack memory, 16,000 characters) splits by component class into a subfolder with its own index, listed in `design.md`.
+- Before you write a fact into a doc, read it in the code. A number carried over from the old doc or from memory is how drift gets a second life.
 - Update the docs in the same change as the code. When a doc and the code disagree, the code wins: fix the doc and say so in the report.
 - Prune on every system pass: specs of deleted components, exceptions that no longer exist, gaps that were closed.
 

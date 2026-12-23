@@ -2,7 +2,7 @@
 
 UI code that compiles has told you nothing about how it looks or feels. Most design faults (a control invisible on one background, a frame that appears only under a scrim, a focus trap, a jump when an animation is interrupted) cannot be seen in a diff and are obvious in a render. Climb the ladder below, cheapest rung first, and keep a line of evidence per rung for the report.
 
-None of rungs 1 to 4 needs the user's screen. Do not launch or drive the running app unless the user has allowed it; rendering off-screen is the default.
+None of rungs 1 to 4 needs the owner's screen. Do not launch or drive the running app unless they have allowed it; rendering off-screen is the default.
 
 ## 1. Static
 
@@ -25,9 +25,16 @@ Then look at the images. Check:
 - Dark theme: layers get lighter as they rise, in the same order as the light theme.
 - Against the spec block: every state and context it lists is on the sheet.
 
-Render the same sheet from the code before your change (a temporary worktree of the base commit) and compare the two. Where the owner must judge a visible change, show both.
+### Before and After
 
-When the project has a component gallery or visual regression suite, add the states there and use it. When it has none, build the harness outside the repository unless the user wants one kept.
+For any change to a token or a shared component, and for every system pass, render **whole screens**, not only the component, from the code before your change (a temporary worktree of the base commit) and after it: same content, same size, every theme. Put each pair side by side in one image and look at every pair.
+
+- Compute the pixel difference first. Identical images need no second look; a difference where you expected none is a finding.
+- Read each pair for what no code review shows: a trailing button that no longer reaches the edge, a banner touching the panel below it, a title one level too small, a row that grew by two pixels and moved everything under it.
+- Sort what changed into meant, side effect to fix, and side effect to keep and report.
+- Where the owner must judge a visible change, show them the pair.
+
+When the project has a component gallery or visual regression suite, add the states there and use it. When it has none, build the harness outside the repository unless the owner wants one kept.
 
 When nothing on the machine can render the UI (no browser automation, no test runner, no simulator), do not install tooling unasked. Say the rung was not climbed, make rung 1 carry more (read every state's style rule against the spec, run the token arithmetic), and move this rung's checks to the list for a person.
 
@@ -37,8 +44,8 @@ Drive the component headless and assert on what happens:
 
 - **Keyboard walk**: Tab through the surface and record the focus order. It follows the visual order, reaches every action, never returns to the element it just left, and never lands on something invisible. Escape closes; focus returns to the trigger.
 - **Pointer**: down shows pressed, up commits, leaving before up cancels. A disabled control does nothing.
-- **Repeats**: double activation does not submit twice.
-- **Data**: fake a slow response, an empty one, and a failure; each state from the definition of done appears.
+- **Flow**: with a fake backend you can hold, fail, and release, take each action through the six probes in [flow.md](flow.md#six-probes): slow, fails, again, another, leaves, returns. Assert what the user sees at each point, and that a late answer changes nothing.
+- **Data**: an empty response, a partial one, and a very long one; each state from the definition of done appears.
 - **Environments**: text scale at 200%, the narrowest window, reduced motion on, each theme.
 
 ## 4. Motion
@@ -53,7 +60,7 @@ A still image cannot show motion, and motion is where "smooth" is won or lost.
 
 ## 5. Person
 
-What is left can only be felt: speed at real time, trackpad gestures, the weight of an effect on a real display. Hand the user three to six specific things to try, each naming where to go and what to watch for. A user who is running the app themselves gets this list instead of a launched instance.
+What is left can only be felt: speed at real time, trackpad gestures, the weight of an effect on a real display. Hand the owner three to six specific things to try, each naming where to go and what to watch for. An owner who is running the app themselves gets this list instead of a launched instance.
 
 ## Platform Notes
 

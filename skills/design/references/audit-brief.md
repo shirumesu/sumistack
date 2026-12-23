@@ -1,36 +1,58 @@
-# Audit Brief
+# Audit
 
-For a system pass over an app too large to read in one context. Spawn one read-only subagent per area (a feature folder, or one component class across the app) with this brief, placeholders filled. Give every subagent the same rules so their findings compare. Use the host's subagent tool on a model suited to reading; findings are leads, so open the cited lines yourself before acting on any of them.
+For a system pass over an app too large to judge in one reading. One reviewer asked to "check the UI" returns a mixture of everything it happened to notice. Give each reviewer one lens; the lenses find different faults and rarely the same one.
+
+| Lens | Question | Reads |
+| --- | --- | --- |
+| Flow | Does each action behave when it is slow, fails, repeats, or is abandoned? | [flow.md](flow.md) |
+| System | Is each decision made once and used everywhere? | [tokens.md](tokens.md), [components.md](components.md), census output |
+| Layout | Do insets, alignment, corners, and overflow follow from the containers? | [layout.md](layout.md), rendered screens |
+| Finish | Which items of the definition of done are missing? | [done.md](done.md), [feel.md](feel.md), any outside checklist the owner named |
+
+Spawn one read-only subagent per lens, or per lens and area in a large app, on a model suited to reading, with the brief below. Freeze a copy of the code for them if other work continues, so their line numbers hold.
+
+## Brief
 
 ```text
-You audit UI code against its own design system. Read only: do not edit files, and run no command that changes state.
+You audit UI code through one lens. Read only: do not edit files, and run no command that changes state or opens the app.
 
+Lens: <name and question>
 Read first:
+- <reference files of this lens>
 - <design docs index, foundations, components: paths>
-- <token source files>
-- <path to done.md>
-- Census output for this area: <path or pasted report>
-
-Area: <name: directories or files>
+- <token source files; for System, the census output>
+- <rendered screens, if any exist>
+Area: <directories>
 Shared components live in: <directory>
 Decisions the owner already made (do not reopen them): <list or "see the decisions log">
 
-Find, in this order:
-1. One role built more than once: two implementations of the same element (a dialog, a row, a chip, an input treatment). Cite every copy.
-2. Raw platform widgets or APIs used at a use site where a shared component exists, or where three or more use sites repeat the same styling.
-3. Literal values of a tokenized category at use sites. Name the token each should take. Bundle a screen's off-scale spacing into one finding.
-4. One role mapped to different tokens in different places (the same kind of surface with two durations, two radii, two elevations).
-5. Items of done.md a component lacks: a missing state, no keyboard path, no reduced-motion form, a context it was never built for. Cite the item.
-6. Platform defaults nobody decided: a default transition, ripple, focus ring, border, or padding showing through.
-7. Imbalance within a class: siblings that differ in height, radius, fill, border, or motion with no recorded reason.
+<Flow>    List every action in the area, then take each through the six probes.
+<System>  Find, in this order: one role built more than once (cite every copy); raw platform APIs where a
+          shared component exists; literals of a tokenized category (name the token each should take); one
+          role mapped to different tokens; platform defaults nobody decided; siblings that differ in
+          height, radius, fill, border, or motion with no recorded reason.
+<Layout>  Write the nesting tree with the current numbers, then report every place it breaks a rule.
+<Finish>  Take the checklist item by item: met, partly, missing, or not applicable, each with evidence or
+          a reason. Report the partly and the missing.
 
 For each finding:
 - file:line (every copy, for duplicates)
-- what a user sees, in one sentence
-- the layer the flaw lives in: token / one-off / component / context / local
-- the fix with exact names ("Duration(milliseconds: 240) → motion.surfaceEnter", "inline panel → FloatingSurface")
-- reach: how many use sites the fix touches
-- whether it brings code into line with the documented system, or changes what the product looks like
+- what a user does and sees, in one or two sentences
+- the layer the flaw lives in: token / pattern / component / one-off / context / screen
+- the fix, with exact names and values, and other places with the same cause
+- reach (how many use sites) and size (a line, a component, a flow)
+- whether it brings code into line with the documented system, or changes what the product looks like or does
+- "inferred" when you could not confirm it from the code
 
-Report concrete findings only. Skip what is fine and anything you have not read. Order by reach, widest first. At most 12 findings, under about 800 words. Write in <user's language>.
+Report concrete findings only, widest reach first. Skip what is fine and anything you have not read.
+End with what you could not judge without running the app. Write in <the owner's language>.
 ```
+
+## After the Reports
+
+1. **Verify.** Findings are leads. Open every cited line, and reproduce the serious ones in a throwaway test. Drop what the code contradicts; say how many.
+2. **Merge.** Three findings with one cause are one fix at the layer that owns the cause.
+3. **Decide each one**: adopt, decline, or ask the owner. Declining needs a reason ("a marketing-page effect", "the owner chose this on <date>"). An outside checklist is somebody else's taste until it passes the product's own principles; not applicable is a normal answer.
+4. **Order by layer**: tokens and guards, shared components, patterns and flows, screens. Commit each layer apart.
+5. **One writer per file** when the work is split.
+6. **Report what was not adopted**, with the reasons, next to what was. The owner can only correct a decision they can see.
