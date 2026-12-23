@@ -2,25 +2,32 @@
 
 UI code that compiles has told you nothing about how it looks or feels. Most design faults (a control invisible on one background, a frame that appears only under a scrim, a focus trap, a jump when an animation is interrupted) cannot be seen in a diff and are obvious in a render. Climb the ladder below, cheapest rung first, and keep a line of evidence per rung for the report.
 
+[1 Static](#1-static) · [2 Render](#2-render) · [3 Interact](#3-interact) · [4 Motion](#4-motion) · [5 Person](#5-person) · [Platform notes](#platform-notes) · [Evidence](#evidence)
+
 None of rungs 1 to 4 needs the owner's screen. Do not launch or drive the running app unless they have allowed it; rendering off-screen is the default.
 
 ## 1. Static
 
 - The project's analyzer, type check, and linter.
-- `census --compare` against the baseline saved before the change: no category rises ([tokens.md](tokens.md#census)).
+- `census.mjs --compare` against the baseline saved before the change: no category rises ([tokens.md](tokens.md#census)).
+- `gaps.mjs` over the files you touched, or over the UI folders in a system pass. It lists places where a stage of life is probably missing (hover without press, a click target the keyboard cannot reach, a handler that does nothing, a dropped error, an icon with no name) and signs of generated design. Every line is a candidate: open it. It cannot see what is missing everywhere, so an empty list proves nothing.
+
+  ```shell
+  node "<this skill's directory>/scripts/gaps.mjs" <files or dirs> [--only <rule>...] [--top <n>]
+  ```
 - A search for every raw API in the component table outside its allowed file.
 - Token arithmetic with a throwaway script: contrast of every text and mark color on every surface it is used on; nested radii; target sizes; exit no longer than enter.
 - Motion smells by search: `transition: all`, scale from 0, animated layout properties, a transition with no reduced-motion branch, a duration literal, a stagger whose delay times count exceeds its budget.
 
 ## 2. Render
 
-Build a **state sheet** for each component you touched: one image with the component in every state from its spec, repeated for each theme and each surface it sits on. For a screen, render it at the narrow and wide widths with real content, plus its loading, empty, and error states.
+Build a **state sheet** for each component you touched: one image with every stage of its life from the spec, pinned so that nobody has to hover, repeated for each theme and each surface it sits on. [starter.html](../assets/starter.html) shows one way to pin stages on the web. For a screen, render it at the narrow and wide widths with real content, plus its loading, empty, and error states.
 
 Then look at the images. Check:
 
 - Row siblings: equal heights, radii, fill and border treatment.
 - Edges: no double border, no frame, no surface that vanishes into its parent.
-- Every state distinguishable from rest and from each other; disabled readable as disabled; the focus ring visible and unclipped.
+- One picture per line of the spec's `Life`. Every stage distinguishable from rest and from the others; disabled readable as disabled; the focus ring visible and unclipped.
 - Text: nothing clipped or overflowing at the longest string and at large text scale.
 - Dark theme: layers get lighter as they rise, in the same order as the light theme.
 - Against the spec block: every state and context it lists is on the sheet.
@@ -44,7 +51,7 @@ Drive the component headless and assert on what happens:
 
 - **Keyboard walk**: Tab through the surface and record the focus order. It follows the visual order, reaches every action, never returns to the element it just left, and never lands on something invisible. Escape closes; focus returns to the trigger.
 - **Pointer**: down shows pressed, up commits, leaving before up cancels. A disabled control does nothing.
-- **Flow**: with a fake backend you can hold, fail, and release, take each action through the six probes in [flow.md](flow.md#six-probes): slow, fails, again, another, leaves, returns. Assert what the user sees at each point, and that a late answer changes nothing.
+- **Flow**: with a fake backend you can hold, fail, and release, take each action through the six probes in [flow.md](flow.md#six-probes): slow, fails, again, another, leaves, returns. Assert what the user sees at each point, and that a late answer changes nothing. Then the whole life of the control in one go: press, wait, done, press again; press, wait, failed, press again.
 - **Data**: an empty response, a partial one, and a very long one; each state from the definition of done appears.
 - **Environments**: text scale at 200%, the narrowest window, reduced motion on, each theme.
 
@@ -79,6 +86,7 @@ What is left can only be felt: speed at real time, trackpad gestures, the weight
 Things that bite:
 
 - **Playwright** `toHaveScreenshot` fast-forwards animations by default, which is right for state sheets and wrong for frame strips: for a strip, set each animation's `currentTime` yourself and take plain screenshots.
+- **A hidden browser tab or pane draws no frames.** Timers run on, so transitions look stuck half way and closed surfaces look open. Count `requestAnimationFrame` calls first; at zero, bring the page into view or set each animation's `currentTime`.
 - **Web timings** can be read from the page instead of the source: `document.getAnimations()` gives each running transition's computed duration and easing.
 - **Flutter tests** draw text as blank boxes until you load the real fonts with `FontLoader`, and paint shadows as solid blocks until `debugDisableShadows = false`. Set `tester.view.physicalSize` and `devicePixelRatio` for the sheet size.
 - **Flutter without touching the project**: a scratch package outside the repository that depends on the app by `path:` (copy the app's lockfile) can render any of its widgets, and its tests and images never land in the repository.
@@ -88,10 +96,10 @@ Things that bite:
 ## Evidence
 
 ```text
-Static:    analyzer clean; census 412 → 388, no category rose; 0 raw API hits
-Render:    SegmentedControl sheet: 6 states × light, dark × page, panel (viewed, matches spec)
+Static:    analyzer clean; census 412 → 388, no category rose; gaps in the touched files 9 → 2, both opened and meant; 0 raw API hits
+Render:    SegmentedControl sheet: 7 stages × light, dark × page, panel (viewed, matches the spec; 3 stages do not apply)
 Interact:  Tab order title bar: search → theme → back → …, no repeat; Escape returns focus to the trigger
-Motion:    dialog enter 220 ms, scale 0.970 → 1.000 monotonic; reversal at 66 ms continues within 0.002
+Motion:    dialog enter 250 ms, scale 0.960 → 1.000 monotonic; reversal at 75 ms continues within 0.002
 Person:    list of 4 things to try
 ```
 

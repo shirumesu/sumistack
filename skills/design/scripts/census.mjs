@@ -3,9 +3,9 @@
 // spacing, font sizes and weights, shadows, opacities, scales, z-index) so drift shows up as numbers.
 // Heuristic by design: it reads source text with regular expressions, so open the cited lines before
 // acting on a finding.
-import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { extname, join, relative, resolve, sep } from 'node:path';
+import { readFileSync, statSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
+import { listFiles, readSource } from './source.mjs';
 
 const USAGE = `Usage: census.mjs [path...] [--tokens <path>...] [--only <category>...] [--top <n>] [--json] [--compare <census.json>]
 
@@ -19,21 +19,6 @@ const USAGE = `Usage: census.mjs [path...] [--tokens <path>...] [--only <categor
   --compare  A saved --json result for the same paths: print the change per category and exit 1 if any use-site
              count rose.`;
 
-const FAMILY = {
-  '.dart': 'dart',
-  '.css': 'css', '.scss': 'css', '.sass': 'css', '.less': 'css', '.pcss': 'css',
-  '.js': 'js', '.jsx': 'js', '.ts': 'js', '.tsx': 'js', '.mjs': 'js', '.cjs': 'js',
-  '.vue': 'js', '.svelte': 'js', '.astro': 'js', '.html': 'js',
-  '.swift': 'swift',
-  '.kt': 'kotlin', '.kts': 'kotlin',
-};
-// Markup files carry both style declarations and script.
-const ALSO_CSS = new Set(['.vue', '.svelte', '.astro', '.html']);
-const SKIP_DIR = new Set([
-  'node_modules', 'build', 'dist', 'out', 'vendor', 'third_party', 'Pods', 'DerivedData', 'target',
-  'coverage', 'test', 'tests', '__tests__', 'integration_test', 'e2e', 'generated',
-]);
-const SKIP_FILE = /(\.g\.dart|\.freezed\.dart|\.gen\.\w+|\.min\.\w+|\.d\.ts|\.(test|spec|stories)\.\w+|_test\.dart|Tests?\.swift|Test\.kt)$/;
 const TOKEN_NAME = /(^|[._-])(themes?|tokens?|palette|colou?rs?|typography|motion|spacing|dimens?|variables|design[-_]?tokens|tailwind\.config)([._-]|$)/i;
 const BASIC_COLOR = 'red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|gray|grey|black|white|magenta';
 
@@ -247,33 +232,6 @@ function fail(message) {
   process.exit(2);
 }
 
-function listFiles(root) {
-  if (statSync(root).isFile()) return FAMILY[extname(root)] ? [relative(process.cwd(), root)] : [];
-  let listed;
-  try {
-    listed = execFileSync('git', ['-C', root, 'ls-files', '-co', '--exclude-standard', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })
-      .split('\0').filter(Boolean);
-  } catch {
-    // Not a git work tree: walk the directory.
-    listed = walk(root, '');
-  }
-  return listed.map((file) => relative(process.cwd(), join(root, file))).filter((file) => FAMILY[extname(file)] && !SKIP_FILE.test(file) && !file.split(/[\\/]/).some((part) => SKIP_DIR.has(part) || (part.startsWith('.') && part.length > 1)));
-}
-
-function walk(root, below) {
-  return readdirSync(join(root, below), { withFileTypes: true }).flatMap((entry) => {
-    const path = join(below, entry.name);
-    if (entry.isDirectory()) return SKIP_DIR.has(entry.name) || entry.name.startsWith('.') ? [] : walk(root, path);
-    return entry.isFile() ? [path] : [];
-  });
-}
-
-// Blank out comments but keep every newline, so match offsets still map to line numbers.
-function withoutComments(text) {
-  const blank = (match) => match.replace(/[^\n]/g, ' ');
-  return text.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/(^|\s)\/\/[^\n]*/g, (match, lead) => lead + blank(match.slice(lead.length)));
-}
-
 function scan(roots, options) {
   const tokenPaths = options.tokens.map((path) => resolve(path));
   const isToken = (file) =>
@@ -281,35 +239,22 @@ function scan(roots, options) {
       ? tokenPaths.some((path) => resolve(file) === path || resolve(file).startsWith(path + sep))
       : TOKEN_NAME.test(file.split(/[\\/]/).pop());
   const categories = Object.fromEntries(Object.keys(RULES).map((name) => [name, { sites: [], defined: 0 }]));
-  const files = [...new Set(roots.flatMap(listFiles))].sort();
+  const files = listFiles(roots);
+  if (!files.length) fail(`No UI source files (Dart, CSS, JS, TS, HTML, Vue, Svelte, Astro, Swift, Kotlin) under ${roots.join(', ')}`);
   const families = {};
   const tokenFiles = [];
   for (const file of files) {
-    const extension = extname(file);
-    const family = FAMILY[extension];
+    const { family, stylesheet, text, lineOf } = readSource(file);
     families[family] = (families[family] ?? 0) + 1;
     const token = isToken(file);
     if (token) tokenFiles.push(file);
-    const text = withoutComments(readFileSync(file, 'utf8'));
     // A custom property or preprocessor variable is a definition wherever it is declared.
-    const declared = family === 'css' || ALSO_CSS.has(extension)
+    const declared = family === 'css' || stylesheet
       ? [...text.matchAll(/(?:^|[\s;{])(?:--|\$|@)[\w-]+\s*:\s*[^;{}]+/g)].map((m) => [m.index, m.index + m[0].length])
       : [];
     const inDeclaration = (index) => declared.some(([start, end]) => index >= start && index < end);
-    const lineStarts = [0];
-    for (let i = 0; i < text.length; i += 1) if (text[i] === '\n') lineStarts.push(i + 1);
-    const lineOf = (index) => {
-      let low = 0;
-      let high = lineStarts.length - 1;
-      while (low < high) {
-        const middle = (low + high + 1) >> 1;
-        if (lineStarts[middle] <= index) low = middle;
-        else high = middle - 1;
-      }
-      return low + 1;
-    };
     for (const [name, rule] of Object.entries(RULES)) {
-      const extractors = [...(rule[family] ?? []), ...(ALSO_CSS.has(extension) ? rule.css ?? [] : [])];
+      const extractors = [...(rule[family] ?? []), ...(stylesheet ? rule.css ?? [] : [])];
       const seen = new Set();
       for (const extract of extractors) {
         for (const [index, value] of extract(text)) {

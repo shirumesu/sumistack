@@ -81,7 +81,7 @@ git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
 | diagnose | 先拿到能复现的命令，找到根因再修 |
 | inspect | 用新上下文的子代理对照原始需求审查改动。你要求时运行；需求有多条明确要求或来自成文的需求文档时，Agent 也会在交付前自己跑一次 |
 | why | 从提交、PR、issue 和记忆里查清代码为什么是现在这样，注明出处，分开记录和推断，并检查当初的理由是否还成立 |
-| design | 做界面时的设计工程流程，不带视觉风格：先定用途和操作流程，再定结构，最后才是外观；数值只进 token，第二处要用就抽成组件，每个操作都要想好慢、失败、重复、离开时怎样，离屏渲染出改前改后的图来验证；也管整体审核和从零定外观，附一个统计界面代码里写死数值的脚本 |
+| design | 把界面从用途做到收尾的设计工程流程：每个元素先写清一生的十个阶段（出现、静止、悬停、按下、进行中、成功、失败、选中或不可用、内容变化、离开）再写代码，不只画静止时的样子；从零搭设计体系分九步，每步有交付和验收；没有体系的产品可以直接用一套起步参数（间距、圆角、字号、颜色、动效）和一页能打开看的样板；也管整体审核和从零定外观，附两个脚本：统计写死的数值，查没做完的地方和 AI 感 |
 | deslop | 给已有设计语言的产品去掉“AI 味”：逐页审查粗体小字、无意义的彩色、闪光图标、重复的状态和不齐的间距，你逐条选，只改选中的并同步设计文档 |
 
 ### 记忆
@@ -154,7 +154,7 @@ node <sumistack>/bin/sumistack.mjs memo setup <你的私有仓库地址>
 ## 致谢与许可
 
 - [superpowers](https://github.com/obra/superpowers)、[gstack](https://github.com/garrytan/gstack)、[Waza](https://github.com/tw93/waza)
-- design 参考了 [impeccable](https://github.com/pbakaus/impeccable)、[emilkowalski/skills](https://github.com/emilkowalski/skills)、[interface-design](https://github.com/Dammyjay93/interface-design)、[shadcn/ui 的 skill](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn) 和 [design.md](https://github.com/google-labs-code/design.md) 的做法
+- design 参考了 [impeccable](https://github.com/pbakaus/impeccable)、[emilkowalski/skills](https://github.com/emilkowalski/skills)、[interface-design](https://github.com/Dammyjay93/interface-design)、[make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better)、[shadcn/ui 的 skill](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn)、[design.md](https://github.com/google-labs-code/design.md) 和 [vibedesign.tips](https://vibedesign.tips/zh/) 的做法
 - deslop 改编自 Damir Sokolovsky 的 [unslop](https://github.com/heydamir/unslop)，`skills/deslop/` 沿用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 以 [MIT](LICENSE) 开源。更新记录见 [CHANGELOG.md](CHANGELOG.md)。

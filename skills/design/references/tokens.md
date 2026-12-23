@@ -1,6 +1,6 @@
 # Tokens
 
-A token is a decision with a name. "Fast here, slow there" is what a product looks like when its decisions have no names: each use site typed a number that seemed right that day.
+A token is a decision with a name. "Fast here, slow there" is what a product looks like when its decisions have no names: each use site typed a number that seemed right that day. Values to start from, when the product has none: [parameters.md](parameters.md).
 
 ## What Gets a Token
 
@@ -47,7 +47,7 @@ The rules between tokens are what "balanced" means. Check them whenever a token 
 - **Elevation.** Shadow order, z-order, and scrim order agree. One light direction. Blur grows with level.
 - **Radius.** Inner radius = outer radius − gap, not below the smallest step ([layout.md](layout.md#nested-corners)). One element class, one radius.
 - **Space.** Inside a group < between groups < between sections, each at least one scale step apart.
-- **Type.** Neighboring roles differ clearly in size (a ratio of about 1.125 to 1.2) or in weight. At most two weights in one region.
+- **Type.** Neighboring roles differ clearly in size (a ratio of about 1.125 to 1.2) or in weight. At most two weights among the words of one region; the labels of its controls may add a third.
 - **Color.** Text reaches 4.5:1 on every surface it is used on (3:1 for large text and for non-text marks). State layers keep one order of strength: hover < focus ≤ pressed < dragged.
 - **Row siblings.** Controls that sit in one row share height, radius, fill treatment, and border treatment. A text field with an outline beside a filter button without one is two systems in one row.
 

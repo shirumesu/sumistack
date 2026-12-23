@@ -1,97 +1,64 @@
 # Definition of Done
 
-A component or screen is done when every item below is **decided and built**, or marked not applicable with a reason. "Decided" covers choosing nothing on purpose ("no hover state: touch only"); it does not cover what happened by default. Items you cannot meet now go into the component's `Gaps`.
+The gate before you say that a component or a screen is finished. Every line is **met and seen**, or does not apply for a stated reason. What you cannot meet now goes into the coverage table and the report.
 
-Work through it per component you created or changed. A section that plainly does not apply is dismissed in one line with its reason ("Motion: no transition added"); the sections that do apply get every item. Thresholds are defaults; the project's tokens and docs win.
+The second column is how to catch a miss. Prefer it to rereading your own code, which will look right to you.
 
-## 1. Interaction States
+## The Element
 
-For each interactive element:
+| Holds | Catch it by |
+| --- | --- |
+| All ten stages are decided and built ([lifecycle.md](lifecycle.md)) | Render each stage side by side; compare with the spec |
+| It answers hover, press, and keyboard focus | `gaps.mjs` no-press, no-focus; press the real one and hold |
+| Every control does something, and undoes it | `gaps.mjs` dead-control; use each one, use it back, reopen the page |
+| One press is one action | Press twice quickly against a slow backend; count the requests |
+| Fast work shows no spinner, slow work moves nothing | Answer after 50 ms and after 3 s; measure the control's width in both |
+| The step between any two stages is smooth, or a decided cut | Turn it round midway; press five times quickly ([verify.md](verify.md#4-motion)) |
+| Its siblings can do the same | Line the class up in one image |
 
-- **Rest.**
-- **Hover**, pointer devices only. Visible within 100 ms. Nothing essential is revealed by hover alone.
-- **Pressed**, shown on pointer-down, not on release. The action commits on release and cancels when the pointer leaves before releasing.
-- **Focus**, a visible ring for keyboard focus only (focus-visible), at 3:1 against what is behind it, never clipped by the container.
-- **Selected, checked, or current**, distinct from hover and from focus.
-- **Disabled**: looks unavailable, takes no hover, press, or focus, and says why where it would otherwise puzzle.
-- **Busy**: an action in flight keeps the control's size, shows progress in place, does not start twice, and offers a way to stop. It disables nothing but itself.
-- **Invalid, warning, read-only**, where the element holds a value.
-- **Dragged and drop target**, where it can be moved.
+## Content
 
-One state shows at a time, in a written order of precedence (for example disabled > pressed > focus > hover > rest). Every change between states uses a motion token or is instant by decision.
+| Holds | Catch it by |
+| --- | --- |
+| Long text wraps, or is cut with a way to read it whole. A number, a date, a control's label is never cut | The longest realistic text plus a third; one unbroken word of 60 letters |
+| None, one, the usual count, far too many | Feed 0, 1, 20, 5,000 items |
+| Missing picture, missing field | Remove each from the data |
+| Nothing jumps when content arrives or changes | Compare the positions of the neighbors before and after |
+| No invented content, no raw error text | `gaps.mjs` placeholder; follow every number on the screen to its source |
+| Mixed scripts sit on one baseline; right-to-left, when the product ships it | Render a line of both; mirror the screen |
 
-## 2. Data States
+## Regions and Flow
 
-For each view or data-bound component:
+| Holds | Catch it by |
+| --- | --- |
+| First load, refresh, empty, no results, partly failed, failed, offline | Hold, fail, and empty the backend for each region |
+| Each action survives slow, fails, again, another, leaves, returns | [flow.md](flow.md#six-probes) |
+| An error is beside what failed, says what to do, and leaves with its cause | Fail, fix, retry; look for a message that stayed |
+| Only irreversible, uncommon actions ask first; the others offer undo | List the confirmations |
 
-- **Loading the first time**: a placeholder shaped like the content, with the timing rules in [feel.md](feel.md#loading).
-- **Refreshing**: the old content stays, marked as stale, until the new arrives. The layout does not empty and refill.
-- **Empty**, three different cases: first use (say what goes here and offer the action that fills it), no results (say what was searched and how to widen it), and cleared by the user.
-- **One, some, many, too many**: a single item, the typical count, and the count that needs paging, virtualization, or "show more".
-- **Partial**: some fields missing, some items failed.
-- **Error**: says what happened in the user's terms, offers retry, and keeps what the user typed.
-- **Offline or stale**, when the product works without a connection.
-- **Success**: acknowledged where the user is looking.
+## Reach
 
-## 3. Content
+| Holds | Catch it by |
+| --- | --- |
+| Every action works from the keyboard, in reading order | Put the mouse away and do the main task. Escape closes; focus returns to where it was |
+| Icons and fields have names; changes of state are announced | `gaps.mjs` no-name; the platform's accessibility check |
+| Text 4.5:1, large text and boundaries 3:1; never color alone | Compute it for every surface and theme |
+| Targets 24 px at least for a pointer, 44 for touch; nothing only on hover | Measure; emulate a device without hover |
 
-- The longest realistic string, and that string 30% longer. Translated text runs 1.3 to 3 times the length of English, and short labels grow the most.
-- The shortest and the empty value.
-- One long unbroken token (a URL, a file name).
-- Wrap or truncate is decided per text ([layout.md](layout.md#fit)). Truncated text has a way to be read in full.
-- Numbers that change use tabular figures and do not shift their neighbors.
-- A missing image or avatar has a fallback with the same size.
-- Mixed scripts (CJK beside Latin) sit on one baseline at one optical size.
-- Right-to-left, when the product ships it.
+## Surroundings
 
-## 4. Input
+| Holds | Catch it by |
+| --- | --- |
+| Every theme and accent, on each surface it stands on: page, panel, floating, over media, under a scrim | One sheet per theme and surface |
+| The narrowest and the widest window, text at 200 % | Render both; nothing scrolls sideways that should not |
+| Reduced motion keeps the feedback and loses the travel | Switch it on and use the element |
+| Row neighbors share height, corner, fill, and line; both edges line up ([layout.md](layout.md#one-line)) | Whole screens, not only the component |
 
-- **Mouse**: hover, cursor shape, context menu where the platform expects one.
-- **Keyboard**: every action reachable; Tab order follows visual order; Enter, Space, arrows, and Escape do what the pattern specifies; a composite widget is one tab stop with arrows inside. Focus moves into an opened surface and returns to its trigger on close. No trap: nothing focusable may exist only while another element has focus.
-- **Touch**: targets of at least 44 pt (iOS) or 48 dp (Android); 24 CSS px is the floor on the web. No hover-only affordance.
-- **Trackpad and wheel**: scrolling, and the swipe or pinch the platform's users expect.
+## System
 
-## 5. Accessibility
-
-- Name, role, and state reach assistive technology, and state changes are announced.
-- Text contrast 4.5:1 (3:1 for large text); non-text marks and control boundaries 3:1.
-- Color is never the only signal.
-- The focus order matches the reading order.
-
-## 6. Environments
-
-- Every theme: light, dark, each accent, high contrast or forced colors.
-- Reduced motion: movement and scale become opacity changes; feedback stays.
-- Text scaled to 200%, or the platform's largest setting the product supports.
-- The narrowest and the widest supported window (320 CSS px is the web reflow floor).
-- Each platform the product ships on, where chrome or conventions differ.
-
-## 7. Contexts
-
-- On every surface it is placed on: page, panel, floating surface, over media, and under a scrim.
-- Beside its usual neighbors: row siblings share height, radius, fill, and border treatment, and content lines up with the container's other content on both sides ([layout.md](layout.md#one-line)).
-- Inside a scroll container: clipping, edge fades, sticky parts.
-- Nested inside itself or a sibling, when that can happen.
-
-## 8. Motion
-
-- Appear, disappear, move or reorder, resize, and change state: each has a transition from a token, or is instant by decision (used a hundred times a day, triggered from the keyboard).
-- The exit mirrors the entrance and is no longer.
-- Interruptible: reversing mid-flight continues from the current value, with no jump and no restart.
-- A reduced-motion form exists.
-- Nothing loops unless it shows live activity.
-
-## 9. Flow and Feedback
-
-- Every action has its row in the action table ([flow.md](flow.md#action-table)) with no empty cell.
-- Each one passes the six probes: slow, fails, again, another, leaves, returns.
-- A wait shows progress according to its length ([feel.md](feel.md#loading)) and can be stopped.
-- Results and errors appear where the user is looking; a toast is for results that happen elsewhere.
-- A confirmation is only for actions that are destructive, irreversible, and uncommon; it names the object and labels its buttons with verbs. Everything else offers undo.
-
-## 10. System
-
-- No literal of a tokenized category at a use site: `census --compare` does not rise.
-- No raw API from the component table outside its allowed file.
-- The spec block matches what was built; level and gaps are current.
-- Siblings were swept, and each is migrated or recorded.
+| Holds | Catch it by |
+| --- | --- |
+| No new literal, no raw call outside the shared folder | `census.mjs --compare`; search the raw-call table |
+| The old version is gone | Search its name and its values |
+| It does not look generated | The three quick looks in [generated.md](generated.md#three-quick-looks) |
+| Spec, coverage, and decisions say what was built | Read them against the code |

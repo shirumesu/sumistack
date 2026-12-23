@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starter sheet</title>
+<style>
+/* 1. Identity: decide these for the product. Everything below follows from them. */
+:root {
+  --accent-hue: 255;
+  --neutral-hue: 255;
+  --neutral-chroma: .005;
+  --font: ui-sans-serif, system-ui, sans-serif;
+  --corner: 8px;    /* 4 strict, 8 neutral, 12 soft */
+  --control: 32px;  /* 28 dense, 32 desktop, 44 touch */
+  --tempo: 1;       /* .8 brisk, 1 neutral, 1.2 calm */
+}
+
+/* 2. Tokens: named by what they are for. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(oklch(96.5% var(--neutral-chroma) var(--neutral-hue)), oklch(16% var(--neutral-chroma) var(--neutral-hue)));
+  --surface: light-dark(oklch(100% 0 0), oklch(21% var(--neutral-chroma) var(--neutral-hue)));
+  --floating: light-dark(oklch(100% 0 0), oklch(26% var(--neutral-chroma) var(--neutral-hue)));
+  --thumb: light-dark(oklch(100% 0 0), oklch(42% var(--neutral-chroma) var(--neutral-hue)));
+  --ink: light-dark(oklch(24% var(--neutral-chroma) var(--neutral-hue)), oklch(94% var(--neutral-chroma) var(--neutral-hue)));
+  --ink-quiet: light-dark(oklch(48% var(--neutral-chroma) var(--neutral-hue)), oklch(74% var(--neutral-chroma) var(--neutral-hue)));
+  --control-fill: light-dark(color-mix(in oklab, var(--ink) 9%, transparent), color-mix(in oklab, var(--ink) 12%, transparent));   /* see-through, so it shows on every surface */
+  --line: color-mix(in oklab, var(--ink) 12%, transparent);           /* between groups in a menu, between table rows */
+  --boundary: light-dark(oklch(62% var(--neutral-chroma) var(--neutral-hue)), oklch(58% var(--neutral-chroma) var(--neutral-hue)));
+  --accent: oklch(52% .16 var(--accent-hue));
+  --on-accent: oklch(100% 0 0);
+  --accent-ink: light-dark(oklch(46% .16 var(--accent-hue)), oklch(80% .1 var(--accent-hue)));
+  --accent-soft: light-dark(color-mix(in oklab, var(--accent) 10%, transparent), color-mix(in oklab, var(--accent) 30%, transparent));
+  --bad-fill: oklch(52% .19 27);
+  --bad: light-dark(oklch(51% .19 27), oklch(76% .13 25));
+  --warn: light-dark(oklch(49% .1 70), oklch(82% .13 80));
+  --good: light-dark(oklch(48% .12 150), oklch(80% .13 150));
+  --hover: 8%;
+  --press: 14%;
+  --off: .4;
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px; --space-12: 48px;
+  --inset-control: var(--space-3);
+  --inset-panel: var(--space-4);
+  --inset-dialog: var(--space-6);
+  --gutter: var(--space-6);
+
+  --radius-small: calc(var(--corner) / 2);     /* badge, checkbox, menu item */
+  --radius-control: var(--corner);             /* button, field, menu, toast */
+  --radius-panel: calc(var(--corner) * 1.5);   /* panel, dialog */
+  --radius-full: 999px;
+
+  --caption: 400 12px/16px var(--font);
+  --body: 400 14px/20px var(--font);
+  --label: 500 14px/20px var(--font);
+  --title: 600 16px/24px var(--font);
+  --heading: 600 20px/28px var(--font);
+  --icon: 16px;
+
+  --edge: 0 0 0 1px light-dark(transparent, oklch(100% 0 0 / 10%));
+  --shadow-raised: 0 1px 2px oklch(0% 0 0 / 10%);   /* the chosen part of a control. A panel has none: its fill is enough */
+  --shadow-floating: 0 2px 4px -2px oklch(0% 0 0 / 10%), 0 6px 16px -2px oklch(0% 0 0 / 14%), var(--edge);
+  --shadow-modal: 0 8px 16px -6px oklch(0% 0 0 / 14%), 0 20px 40px -8px oklch(0% 0 0 / 22%), var(--edge);
+  --scrim: oklch(0% 0 0 / 40%);
+  --ring: 2px solid var(--accent-ink);
+
+  --time-press: calc(100ms * var(--tempo));
+  --time-state: calc(150ms * var(--tempo));
+  --time-move: calc(200ms * var(--tempo));        /* what changes place or size */
+  --time-enter: calc(150ms * var(--tempo));       /* tooltip, menu */
+  --time-exit: calc(100ms * var(--tempo));
+  --time-enter-large: calc(250ms * var(--tempo)); /* dialog, drawer, toast */
+  --time-exit-large: calc(200ms * var(--tempo));
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  --ease-leave: cubic-bezier(.3, 0, 1, 1);
+  --press-scale: .97;
+  --enter-scale: .96;
+  --travel: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --press-scale: 1; --enter-scale: 1; --travel: 0px; }
+}
+
+/* 3. Components: every stage of each one's life. */
+.button {
+  --fill: var(--control-fill); --on: var(--ink); --toward: var(--ink); --mix: 0%;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--control); padding: 0 var(--inset-control);
+  border: 0; border-radius: var(--radius-control);
+  background-color: color-mix(in oklab, var(--fill), var(--toward) var(--mix)); color: var(--on);
+  font: var(--label); white-space: nowrap; user-select: none; touch-action: manipulation;
+  transition: background-color var(--time-state) var(--ease), transform var(--time-press) var(--ease), opacity var(--time-state) var(--ease);
+}
+.button.primary { --fill: var(--accent); --on: var(--on-accent); --toward: black; }   /* darker, so the label stays readable */
+.button.danger { --fill: var(--bad-fill); --on: var(--on-accent); --toward: black; }
+.button.quiet { --fill: transparent; }
+.button.square { width: var(--control); padding: 0; }
+@media (hover: hover) { .button:hover { --mix: var(--hover); } }
+.button:active { --mix: var(--press); transform: scale(var(--press-scale)); }
+.button:focus-visible { outline: var(--ring); outline-offset: 2px; }
+.button:is(:disabled, [aria-busy=true]) { --mix: 0%; transform: none; }
+.button:disabled { opacity: var(--off); }
+/* The label keeps its room while a mark stands over it, so the width never changes. */
+.button > .mark { position: absolute; inset: 0; margin: auto; opacity: 0; transition: opacity var(--time-state) var(--ease); }
+.button > .label { transition: opacity var(--time-state) var(--ease); }
+.button:is([data-state=busy], [data-state=done]) > .label { opacity: 0; }
+.button[data-state=busy] > .spinner, .button[data-state=done] > .check { opacity: 1; }
+.spinner { width: var(--icon); height: var(--icon); border: 2px solid color-mix(in oklab, currentColor 30%, transparent); border-top-color: currentColor; border-radius: var(--radius-full); box-sizing: border-box; animation: turn 800ms linear infinite; }
+@keyframes turn { to { rotate: 1turn; } }
+svg { width: var(--icon); height: var(--icon); fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.field { display: grid; gap: var(--space-1); font: var(--label); }
+.field input {
+  min-height: var(--control); box-sizing: border-box; padding: 0 var(--inset-control);
+  border: 1px solid var(--boundary); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: var(--body);
+  transition: border-color var(--time-state) var(--ease);
+}
+.field input::placeholder { color: var(--ink-quiet); opacity: 1; }
+@media (hover: hover) { .field input:enabled:read-write:hover { border-color: var(--ink); } }
+.field input:enabled:read-write:active { border-color: var(--accent-ink); }
+.field input:focus-visible { outline: var(--ring); outline-offset: -1px; border-color: transparent; }
+.field input[aria-invalid=true] { border-color: var(--bad); }
+.field input:disabled { opacity: var(--off); }
+.field input:enabled:read-only { border-color: transparent; background: var(--control-fill); }   /* readable, can be copied, cannot be typed in */
+.field .note { min-height: 16px; font: var(--caption); color: var(--ink-quiet); }  /* room for the error is always there */
+.field input[aria-invalid=true] ~ .note { color: var(--bad); }
+
+.switch { appearance: none; --knob: 20px; box-sizing: border-box; width: 40px; height: 24px; margin: 0; padding: 2px; border-radius: var(--radius-full); background: var(--boundary); transition: background-color var(--time-state) var(--ease); }
+.switch::before { content: ""; display: block; width: var(--knob); height: var(--knob); border-radius: var(--radius-full); background: var(--on-accent); transition: translate var(--time-state) var(--ease), width var(--time-press) var(--ease); }
+@media (hover: hover) { .switch:enabled:hover:not(:checked) { background: color-mix(in oklab, var(--boundary), var(--ink) var(--press)); } .switch:enabled:hover:checked { background: color-mix(in oklab, var(--accent), black var(--hover)); } }
+.switch:enabled:active::before { width: 24px; }
+.switch:checked { background: var(--accent); }
+.switch:checked::before { translate: 16px; }
+.switch:enabled:checked:active::before { translate: 12px; }
+.switch:focus-visible { outline: var(--ring); outline-offset: 2px; }
+.switch:disabled { opacity: var(--off); }
+
+.segments { --gap: 2px; --at: 0; position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: var(--gap); border-radius: var(--radius-control); background: var(--control-fill); }
+/* One marker lies under the labels and moves to the chosen one. */
+.segments::before { content: ""; grid-area: 1 / 1; border-radius: max(var(--radius-small), var(--radius-control) - var(--gap)); background: var(--thumb); box-shadow: var(--shadow-raised); translate: calc(100% * var(--at)); transition: translate var(--time-move) var(--ease); }
+.segments:has(label:nth-child(2) :checked) { --at: 1; } .segments:has(label:nth-child(3) :checked) { --at: 2; }
+.segments label { position: relative; grid-row: 1; display: grid; place-items: center; min-height: calc(var(--control) - 2 * var(--gap)); padding: 0 var(--inset-control); border-radius: max(var(--radius-small), var(--radius-control) - var(--gap)); font: var(--label); color: var(--ink-quiet); transition: color var(--time-state) var(--ease), background-color var(--time-state) var(--ease); }
+.segments label:first-of-type { grid-column: 1; }
+.segments input { position: absolute; inset: 0; margin: 0; opacity: 0; }
+@media (hover: hover) { .segments label:hover { color: var(--ink); } }
+.segments label:active { background: color-mix(in oklab, transparent, var(--ink) var(--hover)); }
+.segments label:has(:checked) { color: var(--ink); }
+.segments label:has(:focus-visible) { outline: var(--ring); }
+
+.panel { border-radius: var(--radius-panel); background: var(--surface); }
+.list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: var(--space-2); list-style: none; }   /* 8 here and 8 in the row put its words 16 from the edge */
+.row {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 40px; box-sizing: border-box; padding: 0 var(--space-2);
+  border: 0; border-radius: max(var(--radius-small), var(--radius-panel) - var(--space-2)); background: transparent; color: var(--ink); font: var(--body); text-align: start;
+  transition: background-color var(--time-state) var(--ease);
+}
+.row > .words { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row > .aside { font: var(--caption); font-variant-numeric: tabular-nums; color: var(--ink-quiet); }
+@media (hover: hover) { .row:hover { background: color-mix(in oklab, transparent, var(--ink) 5%); } }
+.row:active { background: color-mix(in oklab, transparent, var(--ink) 10%); }   /* wide things darken; only small ones shrink */
+.row:focus-visible { outline: var(--ring); outline-offset: -2px; }
+.row[aria-current=true] { background: var(--accent-soft); color: var(--accent-ink); }
+.row:disabled { opacity: var(--off); background: transparent; }
+
+.menu { margin: 0; padding: var(--space-1); min-width: 176px; border: 0; border-radius: var(--radius-control); background: var(--floating); color: var(--ink); box-shadow: var(--shadow-floating); }
+.menu .row { min-height: var(--control); border-radius: max(var(--radius-small), var(--radius-control) - var(--space-1)); }
+.menu .row:hover:not(:focus) { background: transparent; }   /* the pointer moves the focus, so there is one highlight */
+.menu .row:focus { background: color-mix(in oklab, transparent, var(--ink) 5%); }
+.menu .row:active { background: color-mix(in oklab, transparent, var(--ink) 10%); }
+.menu hr { height: 1px; margin: var(--space-1) var(--space-2); border: 0; background: var(--line); }
+.menu .danger { color: var(--bad); }
+.menu[popover] { position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline; margin: var(--space-1) 0; transform-origin: top left; }
+.dialog { width: min(400px, 100vw - 2 * var(--gutter)); box-sizing: border-box; padding: var(--inset-dialog); border: 0; border-radius: var(--radius-panel); background: var(--floating); color: var(--ink); font: var(--body); box-shadow: var(--shadow-modal); }
+.dialog h2 { margin: 0 0 var(--space-2); font: var(--title); }
+.dialog p { margin: 0 0 var(--space-6); color: var(--ink-quiet); }
+.dialog .actions { display: flex; justify-content: end; gap: var(--space-2); }
+.toast { display: flex; align-items: center; gap: var(--space-3); width: max-content; max-width: min(360px, 100vw - 2 * var(--gutter)); margin: 0; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border: 0; border-radius: var(--radius-control); background: var(--ink); color: var(--page); font: var(--body); box-shadow: var(--shadow-floating); }
+.toast .button { --on: var(--page); --toward: var(--page); }
+.toast[popover] { inset: auto auto var(--gutter) 50%; translate: -50% 0; }
+.toast[popover]:not(:popover-open) { display: none; }   /* its own display would keep it in the Tab order, unseen */
+
+/* Appear and leave. The closed state carries the way out, the open state the way in; both can be turned round midway. */
+:is(.menu, .dialog, .toast):is([popover], dialog) {
+  opacity: 0; scale: var(--enter-scale);
+  transition: opacity var(--time-exit) var(--ease-leave), scale var(--time-exit) var(--ease-leave), translate var(--time-exit) var(--ease-leave), display var(--time-exit) allow-discrete, overlay var(--time-exit) allow-discrete;
+}
+:is(.menu, .dialog, .toast):is(:popover-open, [open]) { opacity: 1; scale: 1; transition-duration: var(--time-enter); transition-timing-function: var(--ease); }
+:is(.dialog, .toast):is([popover], dialog) { transition-duration: var(--time-exit-large); }
+:is(.dialog, .toast):is(:popover-open, [open]) { transition-duration: var(--time-enter-large); }
+.toast[popover]:not(:popover-open) { scale: 1; translate: -50% var(--travel); }
+@starting-style {
+  :is(.menu, .dialog):is(:popover-open, [open]) { opacity: 0; scale: var(--enter-scale); }
+  .toast:popover-open { opacity: 0; translate: -50% var(--travel); }
+}
+.dialog::backdrop { background: var(--scrim); opacity: 0; transition: opacity var(--time-exit-large) var(--ease-leave), display var(--time-exit-large) allow-discrete, overlay var(--time-exit-large) allow-discrete; }
+.dialog[open]::backdrop { opacity: 1; transition-duration: var(--time-enter-large); }
+@starting-style { .dialog[open]::backdrop { opacity: 0; } }
+
+.state { display: grid; justify-items: center; align-content: center; gap: var(--space-1); min-height: 136px; padding: var(--inset-panel); text-align: center; font: var(--body); color: var(--ink-quiet); }
+.state strong { font: var(--label); color: var(--ink); }
+.state .button { margin-top: var(--space-2); }
+.status { font: var(--label); } .status.good { color: var(--good); } .status.warn { color: var(--warn); } .status.bad { color: var(--bad); }
+.bone { height: 12px; border-radius: var(--radius-small); background: var(--control-fill); }
+
+/* 4. This sheet only. */
+body { margin: 0; background: var(--page); color: var(--ink); font: var(--body); }
+main { max-width: 1040px; margin: auto; padding: var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
+h1 { margin: 0; font: var(--heading); }
+section { display: grid; gap: var(--space-3); min-width: 0; }
+section > h2 { margin: 0; font: var(--title); }
+.stages { display: grid; grid-template-columns: repeat(8, minmax(80px, 1fr)); gap: var(--space-4) var(--space-2); place-items: center start; overflow-x: auto; padding: var(--space-1); margin: calc(-1 * var(--space-1)); }
+.stages > small, .stage > small { font: var(--caption); color: var(--ink-quiet); }
+.line { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-6); }
+.stage { display: grid; gap: var(--space-2); }
+.thirds { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-6); align-items: start; }
+.thirds > * { max-width: 100%; }
+</style>
+</head>
+<body>
+<svg hidden><symbol id="check" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></symbol><symbol id="more" viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01"/></symbol><symbol id="file" viewBox="0 0 16 16"><path d="M9 2H4.5v12h7V4.5zM9 2v2.5h2.5"/></symbol></svg>
+<main>
+  <h1>Starter sheet</h1>
+
+  <section>
+    <h2>Button</h2>
+    <div class="stages" id="buttons"></div>
+    <div class="line">
+      <button class="button primary" id="save"><span class="label">Save changes</span><span class="mark spinner"></span><svg class="mark check"><use href="#check"/></svg></button>
+      <button class="button" id="save-failing"><span class="label">Save, and fail</span><span class="mark spinner"></span><svg class="mark check"><use href="#check"/></svg></button>
+      <span id="outcome" role="status" style="padding-block: 6px"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Field, switch, segments</h2>
+    <div class="line" id="fields"></div>
+    <div class="line" id="switches"></div>
+  </section>
+
+  <section>
+    <h2>Row, menu, toast, dialog</h2>
+    <div class="thirds">
+      <div class="panel"><div class="list" id="rows"></div></div>
+      <div class="stage">
+        <div class="menu"><button class="row" data-show="focus"><span class="words">Rename</span><span class="aside">F2</span></button><button class="row"><span class="words">Duplicate</span></button><hr><button class="row danger"><span class="words">Delete</span></button></div>
+        <div class="toast"><span>Report deleted</span><button class="button quiet">Undo</button></div>
+      </div>
+      <div class="dialog"><h2>Delete 3 reports?</h2><p>They are removed for everyone. This cannot be undone.</p><div class="actions"><button class="button">Cancel</button><button class="button danger">Delete reports</button></div></div>
+    </div>
+    <div class="line">
+      <button class="button" popovertarget="menu" aria-haspopup="menu">Open menu</button>
+      <button class="button" id="open-dialog">Open dialog</button>
+      <button class="button" id="open-toast">Delete with undo</button>
+    </div>
+    <div class="menu" id="menu" role="menu" aria-label="Report" popover><button class="row" role="menuitem" tabindex="-1"><span class="words">Rename</span></button><button class="row" role="menuitem" tabindex="-1"><span class="words">Duplicate</span></button><hr><button class="row danger" role="menuitem" tabindex="-1"><span class="words">Delete</span></button></div>
+    <dialog class="dialog" id="dialog" aria-labelledby="ask"><h2 id="ask">Delete 3 reports?</h2><p>They are removed for everyone. This cannot be undone.</p><form method="dialog" class="actions"><button class="button" autofocus>Cancel</button><button class="button danger">Delete reports</button></form></dialog>
+    <div class="toast" id="toast" popover="manual" role="status"><span>Report deleted</span><button class="button quiet" id="undo">Undo</button></div>
+  </section>
+
+  <section>
+    <h2>Region</h2>
+    <div class="line"><span class="status good">Synced</span><span class="status warn">2 GB left</span><span class="status bad">3 uploads failed</span></div>
+    <div class="thirds">
+      <div class="panel"><div class="list" aria-busy="true"><div class="row"><span class="bone" style="width: 70%"></span></div><div class="row"><span class="bone" style="width: 50%"></span></div><div class="row"><span class="bone" style="width: 60%"></span></div></div></div>
+      <div class="panel state"><strong>No reports yet</strong>A report shows one month of sales.<button class="button">New report</button></div>
+      <div class="panel state"><strong>Reports did not load</strong>The server at example.com did not answer.<button class="button">Try again</button></div>
+    </div>
+  </section>
+</main>
+<script>
+const TIMING = { loaderDelay: 200, loaderLeast: 400, doneStays: 1500, undo: 8000 };
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+const resets = new Map();   // per button: the timer that brings its label back
+
+// One press, one run. Quick work shows no spinner; a spinner that did appear stays long enough to be read.
+async function run(button, outcome, work) {
+  if (button.ariaBusy === 'true') return;
+  button.ariaBusy = 'true';
+  clearTimeout(resets.get(button));
+  delete button.dataset.state;
+  outcome.textContent = '';
+  let shownAt = 0;
+  const delay = setTimeout(() => { button.dataset.state = 'busy'; shownAt = performance.now(); }, TIMING.loaderDelay);
+  let failure;
+  try { await work(); } catch (error) { failure = error; }
+  clearTimeout(delay);
+  if (shownAt) await wait(TIMING.loaderLeast - (performance.now() - shownAt));
+  button.ariaBusy = 'false';
+  if (failure) {
+    delete button.dataset.state;
+    outcome.textContent = `Not saved: ${failure.message}. Your text is still here.`;
+    return;
+  }
+  button.dataset.state = 'done';
+  resets.set(button, setTimeout(() => { delete button.dataset.state; }, TIMING.doneStays));
+}
+const outcome = document.querySelector('#outcome');
+document.querySelector('#save').onclick = (event) => run(event.currentTarget, outcome, () => wait(1200));
+document.querySelector('#save-failing').onclick = (event) => run(event.currentTarget, outcome, async () => { await wait(900); throw new Error('the server did not answer'); });
+document.querySelector('#open-dialog').onclick = () => document.querySelector('#dialog').showModal();
+const toast = document.querySelector('#toast');
+let leaving;
+const hide = () => { clearTimeout(leaving); toast.hidePopover(); };
+const stay = () => { clearTimeout(leaving); leaving = setTimeout(() => (toast.matches(':hover, :focus-within') ? stay() : hide()), TIMING.undo); };
+document.querySelector('#open-toast').onclick = () => { toast.showPopover(); stay(); };
+document.querySelector('#undo').onclick = hide;
+
+const menu = document.querySelector('#menu');
+const items = [...menu.querySelectorAll('.row')];
+menu.ontoggle = (event) => { if (event.newState === 'open') items[0].focus(); };
+menu.onpointerover = (event) => event.target.closest('.row')?.focus();
+menu.onclick = (event) => { if (event.target.closest('.row')) menu.hidePopover(); };
+menu.onkeydown = (event) => {
+  const at = items.indexOf(document.activeElement);
+  const to = { ArrowDown: (at + 1) % items.length, ArrowUp: (at - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[event.key];
+  if (event.key === 'Tab') menu.hidePopover();
+  if (to === undefined) return;
+  event.preventDefault();
+  items[to].focus();
+};
+
+// The sheet pins a stage with data-show, so every stage can be looked at without a pointer.
+const stages = [['Rest'], ['Hover', 'hover'], ['Press', 'active'], ['Focus', 'focus-visible'], ['Busy', '', 'busy'], ['Done', '', 'done'], ['Off', '', '', true]];
+const marks = '<span class="mark spinner"></span><svg class="mark check"><use href="#check"/></svg>';
+document.querySelector('#buttons').innerHTML = ['', ...stages.map(([name]) => name)].map((name) => `<small>${name}</small>`).join('')
+  + ['primary', 'danger', '', 'quiet'].map((kind) => `<small>${kind || 'neutral'}</small>` + stages.map(([, show = '', state = '', off]) => `<button class="button ${kind}" data-show="${show}" data-state="${state}" ${state === 'busy' ? 'aria-busy="true"' : ''} ${off ? 'disabled' : ''}><span class="label">Save</span>${marks}</button>`).join('')).join('')
+  + '<small>icon</small>' + stages.map(([, show = '', state = '', off]) => `<button class="button quiet square" aria-label="More" data-show="${show}" data-state="${state}" ${state === 'busy' ? 'aria-busy="true"' : ''} ${off ? 'disabled' : ''}><svg class="label"><use href="#more"/></svg>${marks}</button>`).join('');
+document.querySelector('#fields').innerHTML = [['Rest', '', 'placeholder="you@example.com"', 'Used for receipts'], ['Hover', 'hover', 'value="ada@example.com"', 'Used for receipts'], ['Focus', 'focus-visible', 'value="ada@example.com"', 'Used for receipts'], ['Invalid', '', 'value="ada@example" aria-invalid="true"', 'Add the part after the dot'], ['Read-only', '', 'value="ada@example.com" readonly', 'Comes from your account'], ['Off', '', 'value="ada@example.com" disabled', 'Ask an admin to change it']]
+  .map(([name, show, rest, note]) => `<label class="field">${name}<input size="16" data-show="${show}" ${rest}><span class="note">${note}</span></label>`).join('');
+document.querySelector('#switches').innerHTML = ['', 'hover', 'active', 'focus-visible', 'off'].map((show) => `<div class="stage">` + ['', 'checked'].map((on) => `<input type="checkbox" role="switch" class="switch" aria-label="Alerts" ${on} data-show="${show}" ${show === 'off' ? 'disabled' : ''}>`).join('') + '</div>').join('')
+  + '<div class="segments" role="radiogroup" aria-label="Range">' + ['Day', 'Week', 'Month'].map((name, i) => `<label><input type="radio" name="range" ${i === 1 ? 'checked' : ''}>${name}</label>`).join('') + '</div>';
+document.querySelector('#rows').innerHTML = [['January', ''], ['February, with a name far too long to fit in one line', 'hover'], ['March', 'active'], ['April', 'focus-visible'], ['May', '', 'aria-current="true"'], ['June', '', 'disabled']]
+  .map(([name, show, rest = '']) => `<button class="row" data-show="${show}" ${rest}><svg><use href="#file"/></svg><span class="words" title="${name}">${name}</span><span class="aside">1,204</span></button>`).join('');
+for (const sheet of document.styleSheets) {
+  const pinned = (rules) => [...rules].flatMap((rule) => rule.cssRules?.length && rule.media ? pinned(rule.cssRules) : /:(hover|active|focus-visible|focus)/.test(rule.selectorText ?? '') ? [rule.cssText.replace(/:(hover|active|focus-visible|focus)/g, '[data-show=$1]')] : []);
+  for (const rule of pinned(sheet.cssRules)) sheet.insertRule(rule, sheet.cssRules.length);
+}
+</script>
+</body>
+</html>

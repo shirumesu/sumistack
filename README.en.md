@@ -81,7 +81,7 @@ This gives you only the Skills, not the Hooks or the `memo` command: no memory i
 | diagnose | Get a command that reproduces the problem, find the root cause, then fix it |
 | inspect | Review the change against the original request with a subagent in a fresh context. Runs when you ask, and the agent runs it once before reporting done when the request has several explicit requirements or comes from a written spec, issue or plan |
 | why | Find out why code is the way it is from commits, pull requests, issues and memory, with citations, keeping the record apart from inference and checking whether the original reason still holds |
-| design | A design-engineering process for product UI, with no visual style of its own: purpose and flow are settled first, then structure, and looks last; values live only in tokens, a second use extracts a component, every action has an answer for slow, failed, repeated and abandoned, and the result is rendered off-screen before and after; also covers app-wide audits and designing a look from nothing, and comes with a script that counts design values hard-coded in UI code |
+| design | A design-engineering process that takes product UI from purpose to finished: every element gets its whole life written down before its code (appear, rest, hover, press, busy, done, failed, selected or unavailable, changing content, leave), not only its look at rest; building a design system from nothing takes nine phases, each with a result and a gate; a product without one can start from a ready set of values (spacing, radius, type, color, motion) and a sample page that shows them; also covers app-wide audits and designing a look from nothing, and comes with two scripts, one that counts hard-coded values and one that finds unfinished places and signs of generated design |
 | deslop | Strip the AI-generated look from a product that already has a design language: audit each screen for bold small text, meaningless color, sparkle icons, repeated status, and off-grid spacing; you pick item by item, and only the picks are applied and written back to the design docs |
 
 ### Memory
@@ -154,7 +154,7 @@ A machine upgraded from 0.21 or earlier runs it once more: it removes the memo M
 ## Acknowledgments and license
 
 - [superpowers](https://github.com/obra/superpowers), [gstack](https://github.com/garrytan/gstack), [Waza](https://github.com/tw93/waza)
-- design draws on the practice of [impeccable](https://github.com/pbakaus/impeccable), [emilkowalski/skills](https://github.com/emilkowalski/skills), [interface-design](https://github.com/Dammyjay93/interface-design), [the shadcn/ui skill](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn) and [design.md](https://github.com/google-labs-code/design.md)
+- design draws on the practice of [impeccable](https://github.com/pbakaus/impeccable), [emilkowalski/skills](https://github.com/emilkowalski/skills), [interface-design](https://github.com/Dammyjay93/interface-design), [make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better), [the shadcn/ui skill](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn), [design.md](https://github.com/google-labs-code/design.md) and [vibedesign.tips](https://vibedesign.tips/)
 - deslop is adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky; `skills/deslop/` stays under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 Released under the [MIT](LICENSE) license. The update history is in [CHANGELOG.md](CHANGELOG.md).

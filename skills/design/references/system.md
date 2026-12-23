@@ -15,7 +15,7 @@ The docs are what one session leaves for the next. Without them every session re
 design/
   design.md             index: feel, principles, decisions, map          at most 150 lines
   foundations.md        what each token is for, and the rules between tokens
-  components.md         inventory, specs, ledger, raw-to-component table
+  components.md         coverage table, specs, raw-to-component table
   patterns.md           compositions and behavior rules
   screens.md            per screen: purpose, priority, exceptions         at most 10 lines a screen
 ```
@@ -44,16 +44,16 @@ One role table per token category, then the relations that must hold between tok
 ## Motion
 | Token | Use for | Not for |
 | state | hover, press, toggle, selection | anything that moves across the screen |
-| surfaceEnter | menus, popovers, dialogs, drawers appearing | page transitions |
-| surfaceExit | the same surfaces leaving | |
-Relations: surfaceExit is shorter than surfaceEnter. One role, one duration-and-easing pair.
+| enter | tooltips, menus, popovers appearing | dialogs, drawers (enterLarge) |
+| exit | the same surfaces leaving | |
+Relations: each exit is shorter than its enter. One role, one duration-and-easing pair.
 ```
 
 Name the token; write a number only where a rule needs one. A value copied into the doc is a second source of truth that will be wrong after the next tuning pass.
 
 ### components.md
 
-The index, one spec block per component, and the table of raw APIs that must not be called at use sites. Formats: [components.md](components.md#spec-block).
+The coverage table, which is also the index ([format](build.md#coverage-table)); one spec block per component; and the raw APIs that must not be called at use sites. Formats: [components.md](components.md#spec-block).
 
 ### patterns.md
 
@@ -67,18 +67,9 @@ Per screen: what it is for, what is primary on it, and each exception it takes f
 
 - Write rules, exceptions, and reasons. Delete any sentence that restates what the code does.
 - One home per fact; other places link to it.
-- A spec block is at most 15 lines. A file past about 400 lines (in Sumistack memory, 16,000 characters) splits by component class into a subfolder with its own index, listed in `design.md`.
+- A spec block is at most 20 lines. A file past about 400 lines (in Sumistack memory, 16,000 characters) splits by component class into a subfolder with its own index, listed in `design.md`.
 - Before you write a fact into a doc, read it in the code. A number carried over from the old doc or from memory is how drift gets a second life.
 - Update the docs in the same change as the code. When a doc and the code disagree, the code wins: fix the doc and say so in the report.
 - Prune on every system pass: specs of deleted components, exceptions that no longer exist, gaps that were closed.
 
-## Bootstrap
-
-For a project with no design docs or no token layer. The aim is to write down the system the code already implies, not to invent one.
-
-1. **Measure.** Run the census on the UI source ([tokens.md](tokens.md#census)). List the shared UI directory. Count calls to each raw API the product uses for dialogs, menus, buttons, inputs, lists, and tooltips.
-2. **Find the system already there.** In each category the dominant cluster of values is the scale; name each step by its role. Strays map to the nearest step. An inline pattern that appears twice is a component not yet extracted.
-3. **Ask the owner only what the code cannot say**: the feel adjectives, and approval for any change they will see.
-4. **Write the docs.** `design.md` with the feel (marked "inferred" until confirmed), principles that the code demonstrably follows, and the map; role tables; the component index with honest levels (most start at `raw` or `built`).
-5. **Land the token layer** when it is missing: define tokens at the current dominant values, so nothing changes on screen, then migrate use sites one category at a time. `census --compare` shows the count falling.
-6. **Match the depth to the task.** For a small request in an undocumented project, do steps 1 and 2 for the area you touch, start the docs with what you learned, and say what remains. Do not hold a small request hostage to a full bootstrap, and do not skip the bootstrap for a system pass.
+No docs or no token layer yet: build them in the order of [build.md](build.md), only as deep as the task needs.

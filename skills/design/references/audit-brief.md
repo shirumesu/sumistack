@@ -7,7 +7,8 @@ For a system pass over an app too large to judge in one reading. One reviewer as
 | Flow | Does each action behave when it is slow, fails, repeats, or is abandoned? | [flow.md](flow.md) |
 | System | Is each decision made once and used everywhere? | [tokens.md](tokens.md), [components.md](components.md), census output |
 | Layout | Do insets, alignment, corners, and overflow follow from the containers? | [layout.md](layout.md), rendered screens |
-| Finish | Which items of the definition of done are missing? | [done.md](done.md), [feel.md](feel.md), any outside checklist the owner named |
+| Life | Which stage of which element was never decided or built? | [lifecycle.md](lifecycle.md), [done.md](done.md), `gaps.mjs` output, any outside checklist the owner named |
+| Look | What looks generated, heavy, or without a reason? | [generated.md](generated.md), [feel.md](feel.md), rendered screens |
 
 Spawn one read-only subagent per lens, or per lens and area in a large app, on a model suited to reading, with the brief below. Freeze a copy of the code for them if other work continues, so their line numbers hold.
 
@@ -32,8 +33,11 @@ Decisions the owner already made (do not reopen them): <list or "see the decisio
           role mapped to different tokens; platform defaults nobody decided; siblings that differ in
           height, radius, fill, border, or motion with no recorded reason.
 <Layout>  Write the nesting tree with the current numbers, then report every place it breaks a rule.
-<Finish>  Take the checklist item by item: met, partly, missing, or not applicable, each with evidence or
-          a reason. Report the partly and the missing.
+<Life>    Fill in the coverage table, component by component: ten stages, keyboard, themes. Tick only what a
+          render or a run showed you; write "code" where you only read a line that handles it. Report every
+          empty cell.
+<Look>    Go through the signs on each rendered screen. Name what the element tells the user, or that it
+          tells nothing.
 
 For each finding:
 - file:line (every copy, for duplicates)
