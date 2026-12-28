@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "sumistack",
   "displayName": "Sumistack",
-  "version": "0.24.0",
-  "description": "Memory as plain Markdown files kept outside the repo, read and edited with the agent's own file tools under mechanical limits and shared across machines and agents through git, pre-commitment evaluation of proposals and designs, root-cause debugging, request-fidelity review, history-backed answers to why code is the way it is, and a design-engineering process for product UI.",
+  "version": "0.25.0",
+  "description": "Memory as plain Markdown files kept outside the repo, read and edited with the agent's own file tools under mechanical limits and shared across machines and agents through git, pre-commitment evaluation of proposals and designs, root-cause debugging, request-fidelity review, history-backed answers to why code is the way it is, a design-engineering process for product UI, and teaching that builds an idea up from the problem and draws it as an interactive page.",
   "author": {
     "name": "shirumesu",
     "url": "https://github.com/shirumesu"
@@ -21,8 +21,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Sumistack",
-    "shortDescription": "Project memory, proposal evaluation, debugging, request review, code history, and design engineering for coding agents.",
-    "longDescription": "Memory as plain Markdown files kept outside the repo, read and edited with the agent's own file tools under mechanical limits and shared across machines and agents through git, pre-commitment evaluation of proposals and designs, root-cause debugging, request-fidelity review, history-backed answers to why code is the way it is, and a design-engineering process for product UI.",
+    "shortDescription": "Project memory, proposal evaluation, debugging, request review, code history, design engineering, and teaching for coding agents.",
+    "longDescription": "Memory as plain Markdown files kept outside the repo, read and edited with the agent's own file tools under mechanical limits and shared across machines and agents through git, pre-commitment evaluation of proposals and designs, root-cause debugging, request-fidelity review, history-backed answers to why code is the way it is, a design-engineering process for product UI, and teaching that builds an idea up from the problem and draws it as an interactive page.",
     "developerName": "shirumesu",
     "category": "Productivity",
     "capabilities": [
