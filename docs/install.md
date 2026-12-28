@@ -33,6 +33,7 @@ design
 diagnose
 inspect
 memo
+teach
 why
 ```
 
@@ -75,6 +76,7 @@ sumistack
   skills/memo/references/storage.md
   skills/memo/scripts/cli.mjs
   skills/memo/scripts/files.mjs
+  skills/teach/SKILL.md
   skills/why/SKILL.md
   hooks/hooks.json
   hooks/session_start.mjs
@@ -111,6 +113,7 @@ sumistack
   skills/memo/references/storage.md
   skills/memo/scripts/cli.mjs
   skills/memo/scripts/files.mjs
+  skills/teach/SKILL.md
   skills/why/SKILL.md
 ```
 
@@ -154,6 +157,7 @@ unzip sumistack-skills.zip -d <skills-dir>
     inspect/SKILL.md
     memo/SKILL.md
     memo/references/storage.md
+    teach/SKILL.md
     why/SKILL.md
 ```
 
@@ -185,6 +189,7 @@ git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
     skills/inspect/SKILL.md
     skills/memo/SKILL.md
     skills/memo/references/storage.md
+    skills/teach/SKILL.md
     skills/why/SKILL.md
 ```
 
