@@ -29,7 +29,8 @@ await hook("SessionStart", async (input, warnings) => {
   dropOldJournals();
   const { resolveProject } = await import("../skills/memo/scripts/project.mjs");
   const { context } = await import("../skills/memo/scripts/files.mjs");
-  const text = [userInstructions(storeDir()), context(resolveProject(input.cwd).projectId)].filter(Boolean).join("\n\n");
+  const { projectId } = resolveProject(input.cwd);
+  const text = [userInstructions(storeDir()), projectId && context(projectId)].filter(Boolean).join("\n\n");
   // A resumed session still has what it was given; it needs the text again only when that changed.
   const { read, add } = journal(sessionId(input));
   if (input.source === "resume" && read().findLast(([kind]) => kind === "sent")?.[1] === digest(text)) return {};

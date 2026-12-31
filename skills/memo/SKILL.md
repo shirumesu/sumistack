@@ -20,7 +20,7 @@ What a session is given at its start, it carries to its end. A release checklist
   sessions/             past sessions, written by a hook; do not edit
 ```
 
-At its start a session gets `instruction.md` and one line for each other file: its path and its `description`. `memo map` prints that text and the folder. Files that do not exist are not listed, so create one only when it has something to hold. Do not put memory in the source repository.
+At its start a session gets `instruction.md` and one line for each other file: its path and its `description`. `memo map` prints that text and the folder. Files that do not exist are not listed, so create one only when it has something to hold. Do not put memory in the source repository. A session opened without a project has no memory; record nothing in one.
 
 ## Does It Belong Here?
 

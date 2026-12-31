@@ -12,7 +12,7 @@
                                                and what the hooks remember about each session for 30 days
 ```
 
-The project name is the directory name of the repository's main root, in lowercase with hyphens; linked worktrees share it. A folder that is no repository goes by its own name. A workspace whose name has no memory belongs to the nearest parent directory below home whose name has some. Claude desktop's scratch workspaces share the project `scratch`. Equal names share memory across machines, and a clone under another directory name is another project.
+The project name is the directory name of the repository's main root, in lowercase with hyphens; linked worktrees share it. A folder that is no repository goes by its own name. A workspace whose name has no memory belongs to the nearest parent directory below home whose name has some. A session has no project in the home directory, or in the folder a host makes for a chat opened without one: it is given no memory, and is not archived. Equal names share memory across machines, and a clone under another directory name is another project.
 
 ## Hooks
 

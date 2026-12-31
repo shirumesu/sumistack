@@ -8,6 +8,8 @@ import { additionalContext, hook } from "./lib.mjs";
 await hook("SubagentStart", async input => {
   const { INSTRUCTION, projectDir } = await import("../skills/memo/scripts/files.mjs");
   const { resolveProject } = await import("../skills/memo/scripts/project.mjs");
-  const file = path.join(projectDir(resolveProject(input.cwd).projectId), INSTRUCTION);
+  const { projectId } = resolveProject(input.cwd);
+  if (!projectId) return {};
+  const file = path.join(projectDir(projectId), INSTRUCTION);
   return additionalContext("SubagentStart", fs.existsSync(file) ? `Before you change files in this project, read its standing rules: ${file}` : "");
 });

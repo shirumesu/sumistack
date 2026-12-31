@@ -50,27 +50,31 @@ export async function main(args) {
   const { options, positional } = parse(rest, ["limit", "turn"], ["sessions", "all"]);
   const { resolveProject } = await import("./project.mjs");
   const here = resolveProject(process.cwd());
+  const project = () => {
+    if (!here.projectId) throw new Error("No project was chosen for this session, so it has no memory and nothing is recorded for it.");
+    return here.projectId;
+  };
   const say = text => console.log(text);
   switch (command) {
     case "map": {
       const { context, projectDir } = await import("./files.mjs");
-      return say(context(here.projectId) || `${here.projectId} has no memory yet. Its folder would be ${projectDir(here.projectId)}`);
+      return say(context(project()) || `${here.projectId} has no memory yet. Its folder would be ${projectDir(here.projectId)}`);
     }
     case "search": {
       const search = await import("./search.mjs");
-      say(search.searchMemory(here.projectId, positional, count(options.limit, "limit")));
+      say(search.searchMemory(project(), positional, count(options.limit, "limit")));
       if (options.sessions) say(`\n${search.searchSessions(here.projectId, positional, count(options.limit, "limit"))}`);
       return;
     }
-    case "sessions": return say((await import("./search.mjs")).listSessions(here.projectId, count(options.limit, "limit")));
+    case "sessions": return say((await import("./search.mjs")).listSessions(project(), count(options.limit, "limit")));
     case "session": {
       if (positional.length !== 1) throw new Error("Usage: memo session <id> [--turn <n>]");
-      return say((await import("./search.mjs")).readSession(here.projectId, positional[0], count(options.turn, "turn") ?? null));
+      return say((await import("./search.mjs")).readSession(project(), positional[0], count(options.turn, "turn") ?? null));
     }
     case "check": {
       const { check } = await import("./check.mjs");
       const { knownProjects } = await import("./project.mjs");
-      const projects = options.all ? [...knownProjects()].sort() : [here.projectId];
+      const projects = options.all ? [...knownProjects()].sort() : [project()];
       const problems = projects.flatMap(id => check(id, id === here.projectId ? here.checkoutRoot : null));
       say(problems.length ? problems.join("\n") : `${projects.join(", ")}: no problems.`);
       if (problems.length) process.exitCode = 1;

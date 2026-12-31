@@ -2,7 +2,7 @@
 // turn, for `memo search --sessions` and looking back. It always says when the session ran and how
 // many turns it had. The conversation itself (the user's and the agent's text, one line per tool
 // call, secrets masked) is added only for projects listed in the store's sessions.json, so work
-// that must not leave the machine stays out of git.
+// that must not leave the machine stays out of git. A session without a project has no archive.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -49,6 +49,7 @@ export function archive({ session, transcript, cwd, dir = storeDir() }) {
   const started = turns[0]?.at;
   if (!started) return null;
   const project = resolveProject(startedIn || cwd).projectId;
+  if (!project) return null;
   const dialogue = sharesDialogue(project, dir);
   const count = role => turns.filter(turn => turn.role === role).length;
   const record = {

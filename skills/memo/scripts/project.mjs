@@ -81,21 +81,22 @@ function parentProject(start, known, roots) {
   return null;
 }
 
-// Claude desktop runs a chat that has no folder in a new scratch workspace,
-// <app data>/Claude/scratch-workspaces/<id>/<id>/scratch-<date>-<hex>, which no later chat opens
-// again. Named after its own directory, every such chat would be a project of its own; they all
-// share one project instead, rooted at the scratch-workspaces directory. Emptiness is no test:
-// a new project also starts in an empty folder, and a scratch folder fills up as the agent works.
-const SCRATCH = "scratch";
-const SCRATCH_ROOT = /^(.*[\\/]Claude[\\/]scratch-workspaces)(?:[\\/]|$)/u;
+// A chat opened without a folder still runs in one: the host makes a new folder for each, and no
+// later chat opens it again. Emptiness is no test: a new project also starts in an empty folder,
+// and a chat's folder fills up as the agent works.
+const CHAT_FOLDERS = [
+  /[\\/]Claude[\\/]scratch-workspaces(?:[\\/]|$)/u, // Claude desktop
+  /[\\/]Documents[\\/]Codex[\\/]\d{4}-\d{2}-\d{2}(?:[\\/]|$)/u, // Codex
+  /[\\/]\.gemini[\\/]antigravity[\\/]brain[\\/]/u, // Antigravity
+];
 
+// `projectId` is null where no project was chosen, in such a folder or in the home directory:
+// the session is given no memory and leaves none.
 export function resolveProject(startDir) {
   const repository = resolveRepository(startDir);
-  const scratchRoot = SCRATCH_ROOT.exec(repository.projectRoot)?.[1];
-  if (scratchRoot) {
-    const exists = knownProjects().has(SCRATCH);
-    if (exists) rememberRoot(SCRATCH, scratchRoot);
-    return { ...repository, projectId: SCRATCH, parent: null, exists };
+  const root = repository.projectRoot;
+  if (root === normalizeRoot(os.homedir()) || CHAT_FOLDERS.some(folder => folder.test(root))) {
+    return { ...repository, projectId: null, parent: null, exists: false };
   }
   const known = knownProjects();
   const ownId = projectName(path.basename(repository.projectRoot));
