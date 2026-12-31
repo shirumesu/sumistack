@@ -96,7 +96,7 @@ export function resolveProject(startDir) {
   const repository = resolveRepository(startDir);
   const root = repository.projectRoot;
   if (root === normalizeRoot(os.homedir()) || CHAT_FOLDERS.some(folder => folder.test(root))) {
-    return { ...repository, projectId: null, parent: null, exists: false };
+    return { ...repository, projectId: null };
   }
   const known = knownProjects();
   const ownId = projectName(path.basename(repository.projectRoot));
@@ -106,7 +106,6 @@ export function resolveProject(startDir) {
     if (!repository.gitCommonDir) repository.checkoutRoot = parent.root;
   }
   const projectId = parent?.projectId || ownId;
-  const exists = known.has(projectId);
-  if (exists) rememberRoot(projectId, repository.projectRoot);
-  return { ...repository, projectId, parent, exists };
+  if (known.has(projectId)) rememberRoot(projectId, repository.projectRoot);
+  return { ...repository, projectId };
 }
