@@ -4,15 +4,16 @@ import { setup } from "./setup.mjs";
 
 const HELP = `Usage: memo <command>   (the same as sumistack memo <command>)
 
-  map                       What a session start hands the agent for this project: the rules of both
-                            MEMORY.md files and the map of every other memory file.
-  search <word> [word...]   Lines of this project's and the shared memory that hold the words.
+  map                       What a session here starts with: the project's instruction and the list
+                            of its other memory files.
+  search <word> [word...]   Lines of this project's memory that hold the words.
       [--sessions]          Also the turns of this project's past sessions that hold every word.
       [--limit <n>]         At most n results (default 20 lines, 10 turns; never more than 50).
   sessions [--limit <n>]    This project's archived sessions, newest first.
   session <id> [--turn <n>] Part of one session: the turns around n, or its first turns.
-  check [--all]             Check this project's and the shared memory against the limits and the
-                            entry format; --all checks every project. Exits 1 when something fails.
+  check [--all]             Files that are too long, lack a description, hold a key, or name files
+                            that are gone, in this project or in every one. Exits 1 when it finds any.
+  review <commit> <file...> The brief and the diff for the reviewer of a memory change.
   sync                      Sync the store with its remote now.
   setup [<repository-url>] [--yes]
                             Clone or create ~/.agents/sumistack-memory and wire Claude Code and Codex to it.
@@ -47,30 +48,37 @@ export async function main(args) {
   if (command === "setup") return setup(rest);
   const { options, positional } = parse(rest, ["limit", "turn"], ["sessions", "all"]);
   const { resolveProject } = await import("./project.mjs");
-  const project = () => resolveProject(process.cwd()).projectId;
+  const here = resolveProject(process.cwd());
   const say = text => console.log(text);
   switch (command) {
-    case "map": return say((await import("./files.mjs")).context(project()));
+    case "map": {
+      const { context, projectDir } = await import("./files.mjs");
+      return say(context(here.projectId) || `${here.projectId} has no memory yet. Its folder would be ${projectDir(here.projectId)}`);
+    }
     case "search": {
       const search = await import("./search.mjs");
-      say(search.searchMemory(project(), positional, count(options.limit, "limit")));
-      if (options.sessions) say(`\n${search.searchSessions(project(), positional, count(options.limit, "limit"))}`);
+      say(search.searchMemory(here.projectId, positional, count(options.limit, "limit")));
+      if (options.sessions) say(`\n${search.searchSessions(here.projectId, positional, count(options.limit, "limit"))}`);
       return;
     }
-    case "sessions": return say((await import("./search.mjs")).listSessions(project(), count(options.limit, "limit")));
+    case "sessions": return say((await import("./search.mjs")).listSessions(here.projectId, count(options.limit, "limit")));
     case "session": {
       if (positional.length !== 1) throw new Error("Usage: memo session <id> [--turn <n>]");
-      return say((await import("./search.mjs")).readSession(project(), positional[0], count(options.turn, "turn") ?? null));
+      return say((await import("./search.mjs")).readSession(here.projectId, positional[0], count(options.turn, "turn") ?? null));
     }
     case "check": {
       const { check } = await import("./check.mjs");
-      const { SHARED, projectScope } = await import("./files.mjs");
       const { knownProjects } = await import("./project.mjs");
-      const scopes = [SHARED, ...(options.all ? [...knownProjects()].sort() : [project()]).map(projectScope)];
-      const problems = scopes.flatMap(scope => check(scope));
-      say(problems.length ? problems.join("\n") : `${scopes.join(", ")}: no problems.`);
+      const projects = options.all ? [...knownProjects()].sort() : [here.projectId];
+      const problems = projects.flatMap(id => check(id, id === here.projectId ? here.checkoutRoot : null));
+      say(problems.length ? problems.join("\n") : `${projects.join(", ")}: no problems.`);
       if (problems.length) process.exitCode = 1;
       return;
+    }
+    case "review": {
+      const [base, ...files] = positional;
+      if (!files.length) throw new Error("Usage: memo review <commit> <file> [file...]");
+      return say((await import("./review.mjs")).review(base, files, here));
     }
     case "sync": {
       const { sync } = await import("./sync.mjs");

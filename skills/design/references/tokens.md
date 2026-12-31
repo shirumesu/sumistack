@@ -72,7 +72,7 @@ It works on source text with regular expressions and will both miss and over-cou
 
 ## Enforcement
 
-A check beats a sentence: the next session has not read the docs, and it does run the linter. Where the project's linter can express the rule, propose the rule; adding it changes the project's tooling, so it is the owner's call unless you were asked to set it up.
+A check beats a sentence: the next session has not read the docs, and it does run the linter. Propose a lint rule when a tool the project already runs has it, it rarely misfires, and the same drift has come back; whether to turn it on is the owner's call. Do not write rules of your own. Until then, `census --compare` and a search for each raw API in the component table are the check.
 
 1. Ban the raw API or the literal everywhere except the folder that wraps it. The message names the replacement ("use AppDialog from ui/core/dialogs"), so whoever trips it is told what to do.
 2. Migrate until the rule passes. Do not start with a list of ignored violations.
@@ -80,13 +80,11 @@ A check beats a sentence: the next session has not read the docs, and it does ru
 4. An exception sits on its line with the reason.
 5. Bare numbers are mostly beyond a linter (a width can be content). They belong to the census.
 
-| Stack | Rules that catch literals and raw APIs |
+| Stack | Rules that catch literals, raw APIs, and restyled components |
 | --- | --- |
 | CSS | Stylelint `declaration-strict-value` (listed properties must use a variable), `color-no-hex`, `declaration-property-value-allowed-list` |
-| JS, React | ESLint `no-restricted-syntax` and `no-restricted-imports`; eslint-plugin-react `forbid-elements` and `forbid-component-props` |
+| JS, React | ESLint `no-restricted-imports`; eslint-plugin-react `forbid-elements` and `forbid-component-props` |
 | Tailwind | eslint-plugin-tailwindcss `no-arbitrary-value` |
-| Flutter | dart_code_linter `no-magic-number`, `ban-name`, `avoid-banned-imports`; an analyzer plugin for project-specific bans |
-| Swift | SwiftLint `custom_rules` (regex) and `no_magic_numbers` |
-| Kotlin, Compose | detekt `MagicNumber`; a custom Android Lint detector that maps raw components to the design system's |
-
-Where no linter fits, `census --compare` and a search for each raw API in the component table are the check.
+| Flutter | dart_code_linter `no-magic-number`, `ban-name`, `avoid-banned-imports` |
+| Swift | SwiftLint `no_magic_numbers` |
+| Kotlin, Compose | detekt `MagicNumber` |

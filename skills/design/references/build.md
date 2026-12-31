@@ -68,7 +68,7 @@ Start with the hardest screen, not the prettiest: it shows what the system lacks
 
 ## 9. Guard and Hand Over
 
-- Lint rules or a check for the raw calls and literals ([tokens.md](tokens.md#enforcement)); prove each by planting one violation.
+- The check for raw calls and literals ([tokens.md](tokens.md#enforcement)): the census and the searches, and a lint rule where the owner agreed to one.
 - The docs say what is true now ([system.md](system.md)): index, roles, specs, decisions, coverage.
 - Tell the owner what is finished, what is open, and what they should try by hand.
 

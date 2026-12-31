@@ -1,6 +1,6 @@
 ---
 name: design
-description: "Design engineering for product UI: a process that takes an interface from purpose to finished, and builds and keeps a design system. Use before writing or changing anything people see or operate in an app: a screen, component, state, flow, spacing, animation, theme, or a visual or interaction fix, however small, including when the request only says that something looks off, feels slow, or gets stuck. Also use to set up a design system, tokens, or design docs, to design a new look or theme, and to unify, audit, review, or raise the quality of an app's UI. Designs every element through its whole life (appear, hover, press, busy, done, failed, unavailable, leave), not only at rest; brings starter values for spacing, radius, type, color, and motion for products that have none; and checks the result by rendering and using it. Not for stripping AI-generated tells from finished screens (deslop)."
+description: "Design product UI as one system: purpose, flow, tokens, components, and every state of an element. Use before building or changing anything people see or operate in a product, however small ('looks off', 'feels slow', 'gets stuck'); for mockups, new looks, and design systems or docs; and to audit, unify, polish, or remove an AI-generated look ('去 AI 味', deslop). Not for wording alone (write)."
 ---
 
 # Design
@@ -56,7 +56,7 @@ A change lands in the lowest layer that owns the decision. "This dialog opens to
 - **Change** (default): some UI is asked for, or something in it is wrong. Steps below.
 - **Build**: a design system is asked for, or the product has none. Nine phases, each with a gate: [build.md](references/build.md). A small request in such a product gets phases 1 to 3 for the area it touches, then Change.
 - **System pass**: unify, polish, audit, raise quality. Steps below.
-- **New look**: nobody has decided what it should look like. Prototype outside the product first: [explore.md](references/explore.md).
+- **New look or mockup**: nobody has decided what it should look like, or the design is shown in an artifact, a page, or a mockup before it goes into the product: [explore.md](references/explore.md).
 
 ## Change
 
@@ -68,7 +68,7 @@ Keep these as a checklist. A step may shrink to a line; it may not vanish withou
    node "<this skill's directory>/scripts/census.mjs" <ui source dirs> --tokens <token files> --json > <temp dir>/census.json
    ```
 2. **Settle purpose and flow.** What did the user come for, what must they see first, what can go? "Make this look better" often turns out to be this. Then take each action through six probes: it is slow, it fails, it is pressed again, another one is started, the user leaves, the user returns. *Adds or touches an action, a wait, or an error: [flow.md](references/flow.md).*
-3. **Place it.** Name each element's role, search for a component with that role, and take the first that fits: use it, extend it with a variant that means something, extract the inline copy on its second use, or create it in the shared directory. List the use sites of every shared part you change. *Extends, extracts, or creates: [components.md](references/components.md). Adds a panel or page, or moves, nests, or spaces anything: [layout.md](references/layout.md). Adds a screen or a section: [generated.md](references/generated.md). Opens or announces something, and it could be a menu, a dialog, or a toast: [which surface](references/lifecycle.md#which-surface).*
+3. **Place it.** Name each element's role, search for a component with that role, and take the first that fits: use it, extend it with a variant that means something, extract the inline copy on its second use, or create it in the shared directory. A new token, variant, or component has to say which existing one came closest and why it does not fit; without that, use the existing one. A screen does not restyle a shared component. List the use sites of every shared part you change. *Extends, extracts, or creates: [components.md](references/components.md). Adds a panel or page, or moves, nests, or spaces anything: [layout.md](references/layout.md). Adds a screen or a section: [generated.md](references/generated.md). Opens or announces something, and it could be a menu, a dialog, or a toast: [which surface](references/lifecycle.md#which-surface).*
 4. **Write its life.** The ten stages, in the component's spec, with token names for values. You verify against this. *Creates a component or changes a stage: what the stage owes and its class in [lifecycle.md](references/lifecycle.md). The product has no value for it: [parameters.md](references/parameters.md), named by [tokens.md](references/tokens.md). It moves, or was called heavy, slow, or stiff: [feel.md](references/feel.md).*
 5. **Build** in the layer that owns it, all stages in one go. Wrap a platform widget before you use it: its defaults are decisions nobody made.
 6. **Sweep.** The reported fault is a sample. Search for the same cause, the same role built another way, the same literal, and the same action offered elsewhere, and fix those too. Delete what the change replaced. When a component gains something its siblings lack, bring them up or record the gap.
@@ -93,7 +93,7 @@ The local answer is a timeout on the spinner. The process finds more:
 1. **Measure.** Census and gaps, saved. List the components in the coverage table ([build.md](references/build.md#coverage-table)), its cells still empty.
 2. **Look.** Render each class of components side by side in every theme; a lineup shows what no single screen does. Tick the stages you saw work.
 3. **Audit** through one lens at a time (flow, system, layout, life, look), one read-only subagent each, with the brief in [audit-brief.md](references/audit-brief.md). Check every cited line yourself before acting.
-4. **Split by authority.** Bringing code into line with the documented system needs no approval. Changing what the product looks like does, unless it was asked for: show before and after, recommend, wait.
+4. **Split by authority.** Bringing code into line with the documented system needs no approval. Changing what the product looks like does, unless it was asked for: list the findings by screen, each with before and after and your recommendation, and let the owner adopt, leave, or discuss them one by one. A pick covers that item and nothing like it elsewhere. Where a finding goes against a rule the owner wrote, the rule stays unless they say otherwise.
 5. **Work bottom-up**: tokens and their guards, components, patterns, screens. Finish one component before the next; ten half-raised ones are no better than before.
 6. **Record** what was closed, what is left, and what was declined and why.
 

@@ -9,11 +9,9 @@ Name the element's **role** first: what it is for, not what it looks like ("pick
 1. **Use.** A component with this role exists: use it as it is. If it looks wrong here, the fault is in the component or in this context; find which with the [triage](#triage), and do not restyle it at the call site.
 2. **Extend.** The role matches and the difference is one the system means to have (size, tone, density): add a variant named for its purpose. A flag that one caller sets to preserve an accident is not a variant. Make the two uses identical instead.
 3. **Extract.** The role exists only as inline code somewhere. The second use is the trigger: build the component from the better of the two, migrate both, and delete the inline code in this same change. An extraction that leaves the first copy behind has made three implementations out of two.
-4. **Create.** Nothing has this role. Write the spec, build it in the shared directory, add it to the index.
+4. **Create.** Nothing has this role; name the closest component and what it cannot do. Write the spec, build it in the shared directory, add it to the index.
 
 Before hand-building a control, check for a platform primitive or a headless library already in the project that supplies its behavior (focus, keyboard, semantics, dismissal). Wrap that. A hand-rolled control owes all of it.
-
-The report says which rung each element took and why anything is new.
 
 ## Platform Widgets Are Raw Material
 
@@ -72,7 +70,7 @@ The index at the top of `components.md` is the coverage table: a row per compone
 | <button>, <input type="checkbox"> | Button, Checkbox | src/ui/ |
 ```
 
-A call to a raw API outside its allowed file is a defect, found by the project's linter where it can express the ban and by searching for each row during verification otherwise.
+A call to a raw API outside its allowed file is a defect, found by the project's linter where the owner turned such a rule on, and by searching for each row during verification otherwise.
 
 ## Triage
 

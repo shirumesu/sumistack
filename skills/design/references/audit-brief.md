@@ -30,7 +30,8 @@ Decisions the owner already made (do not reopen them): <list or "see the decisio
 <Flow>    List every action in the area, then take each through the six probes.
 <System>  Find, in this order: one role built more than once (cite every copy); raw platform APIs where a
           shared component exists; literals of a tokenized category (name the token each should take); one
-          role mapped to different tokens; platform defaults nobody decided; siblings that differ in
+          role mapped to different tokens; a token used for a role it is not meant for; a shared component
+          restyled where it is used; platform defaults nobody decided; siblings that differ in
           height, radius, fill, border, or motion with no recorded reason.
 <Layout>  Write the nesting tree with the current numbers, then report every place it breaks a rule.
 <Life>    Fill in the coverage table, component by component: ten stages, keyboard, themes. Tick only what a

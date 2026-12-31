@@ -1,4 +1,4 @@
-// Likely secrets. `hasKey` guards memory files (the check refuses a file that holds a key);
+// Likely secrets. `hasKey` is for memory files (`memo check` names one that holds a key);
 // `redact` masks them in session archives, which carry free text and shell commands and so need
 // more than the token prefixes.
 const PREFIXES = [

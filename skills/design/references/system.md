@@ -5,9 +5,9 @@ The docs are what one session leaves for the next. Without them every session re
 ## Where They Live
 
 - The project already has design docs (in the repository, a memory store, an exported wiki): use those and keep their file names. Add only what is missing.
-- It has none: create them where the project keeps documents meant for agents. With Sumistack memory that is the `design/` folder of the project's memory (`~/.agents/sumistack-memory/projects/<project>/design/`), which follows the memo skill's rules: every file opens with a `description` line, and session start lists the folder. Put them in the repository only when the project's instructions say design docs belong there.
+- It has none: create them where the project keeps documents meant for agents. With Sumistack memory that is the `design/` folder of the project's memory (`~/.agents/sumistack-memory/projects/<project>/design/`). Every file there opens with frontmatter that has a `description` of when to read it, and a session is shown the one of `design.md`. Put them in the repository only when the project's instructions say design docs belong there.
 - Instructions from the project or the owner about where documents may be written outrank this file. When they leave no place (no existing design docs, no location for agent documents, a rule against adding docs to the repository), do not invent one: put what you would have recorded (spec blocks, decisions, gaps) in your report and ask the owner once where design docs should live.
-- Check that the project's standing instructions or memory point at the index, so UI work in a later session starts from it.
+- A later session must meet the index before it touches UI. In Sumistack memory it is listed by itself; anywhere else, the project's standing instructions need one line that points at it.
 
 ## Files
 
@@ -34,7 +34,7 @@ One folder holds all of it, and `design.md` is the way in: it says what each oth
   ```
 
   Write a correction at the level of the component class it applies to, with the owner's words. Rejected entries are never pruned: they are what stops the next session, or the next outside review, from proposing the same thing.
-- **Map.** Where the token source and the shared components live in code, which lint rules guard them, the commands for the census and for rendering state sheets, and the other doc files.
+- **Map.** Where the token source and the shared components live in code, which lint rules, if any, guard them, the commands for the census and for rendering state sheets, and the other doc files.
 
 ### foundations.md
 

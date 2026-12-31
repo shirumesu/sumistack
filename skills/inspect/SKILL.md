@@ -1,26 +1,44 @@
 ---
 name: inspect
-description: "Use when implementing a request that lists three or more explicit requirements (a numbered or bulleted list, or a written spec, issue, plan, or checklist), and when the user asks to check work against the request. Once the change works and before you report done, a fresh subagent that sees only the request and the diff finds missing or wrongly built requirements, unrequested additions, and removable design. Skip single-requirement edits, small fixes, questions, and exploration; bug finding stays with the host's own review."
+description: "Find a bug's root cause and fix it there, or have a fresh reviewer check a change. Use before the first edit when the user reports an error, crash, wrong output, regression, slowness, or a fix that did not work ('报错', '不对', '还是不行'), and when the user asks to review or check work ('审查', 'review'). Also once after a large, complex change of your own."
 ---
 
 # Inspect
 
-The agent that wrote a change reads it through its own intent. A reviewer that sees only the request and the diff notices what the author cannot: a requirement quietly dropped, an option nobody asked for, a fallback that guards against nothing. Host reviews (`/code-review`, `/review`) look for bugs; Inspect checks fidelity and size.
+Finding a bug and reviewing a change need the same thing: evidence you ran or read, not code that looks suspicious.
 
-## When You Start It Yourself
+## What Counts
 
-Load it when the request lists three or more distinct requirements, or points to a written spec, issue, plan, or checklist. Do the work first; run the steps below once, after the change works and before the final report. Skip it when the user asked for something small or only asked a question. A user's request to check the work always runs it.
+**A bug** breaks something that was promised (the request, the code's own contract, the user's data), and a user the project supports can reach it in a way you can describe. One ordinary event that loses data, leaks it, or charges twice counts even when it is uncommon. A chain of unlikely ones (cancelled halfway, the power lost, then a conflict on recovery) counts only in infrastructure and in libraries others build on; in an application, code for it is only more to maintain. A case that no supported user meets is not a bug.
 
-## Steps
+**The code or the environment?** Reproduce it in the setup the project declares.
 
-1. **Scope.** Use the ref the user gives (`git diff <ref>...HEAD` plus uncommitted changes). Otherwise review all uncommitted changes, including untracked files, plus local commits not on the upstream. When you started it yourself, scope it to this task's changes. Stop if the diff is empty.
-2. **Request.** Write to a file in a temporary directory outside the repository, verbatim and in order, every user message that defines or changes the task, plus linked issues or specs and decisions the user accepted. Do not summarize into your own design: a reviewer given your reading inherits it.
-3. **Standards.** List paths only: the user-level instruction files that exist (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`) and the repository's AGENTS.md, CLAUDE.md, CONTRIBUTING.md, or style guides.
-4. **Review.** Spawn one fresh subagent with the [brief](references/brief.md), using the host's subagent tool and default model. Do not pass the conversation. Without a subagent tool, work the brief yourself and say the review was not independent.
-5. **Verify.** Open each cited file:line and rerun each cited command. Drop findings that the code, the output, or the request contradicts, and say how many you dropped. Delete the request file.
+- It fails there, or on something ordinary users differ in (time zone, language, a space in a path): fix the code.
+- The project needs something it does not declare: fix the declaration.
+- It fails only on this machine, because of a broken install, a proxy, an old global tool: tell the user what to repair. Do not teach the code to live with it.
 
-## Report
+**A fix** goes where the state first becomes wrong, so that every caller gets it, and is as small as that allows. Swallowing the error, a fallback, a retry, or a branch for the reported input only moves the bug.
 
-Three sections, each possibly "none": **Missing or wrong**, **Not asked for**, **Removable**, then standards breaches if any. Each finding gives file:line, the quoted request line or rule it concerns, and the concrete effect. End with one line naming the worst finding, or "matches the request". A clean result is a valid result.
+## Finding a Bug
 
-When the user started Inspect, it is report-only: edit nothing unless the user then asks for fixes. When you started it yourself, act on the verified findings before the final report: build what is missing or wrong, remove what neither the request nor the standards back, and say in the report what Inspect found and what you changed.
+1. **Reproduce it.** Get one command that shows the user's exact symptom and compares against the right result, so that hiding the symptom does not pass. Keep it outside the project. If you cannot, say what you tried and ask for what is missing.
+2. **Follow the call path back** from the symptom to the first place where a value or state is wrong. Look at real values at each step; compare with an input that works. For a regression, start from the diff since the last good version, or bisect in a temporary worktree.
+3. **Say the cause in one sentence** before you edit product code: this trigger, at this file and line, leads to this symptom. It has to explain everything the user saw. A place is not yet a cause: say why the code goes wrong there.
+4. **Fix it there.**
+5. **Run the same command.** It failed before and passes now. If nothing changed, check first that the copy you edited is the one that runs.
+6. **Look for the same mistake elsewhere.** Fix it within the scope of the request, and list the rest.
+
+For slowness, measure before and after, and make sure both runs did the same work. When three explanations have been ruled out, stop: report what you know, how each was ruled out, and what you need. When the user only asked why, end at step 3. Remove your temporary logs and scripts.
+
+## Reviewing a Change
+
+The author reads a change through what they meant. A reviewer who has only the request and the change sees what is actually there: the requirement that was dropped, the edge nobody designed, two things happening at once.
+
+Do this when the user asks. On your own, do it once, before you report, and only when the work is large enough to be worth a subagent: many parts that depend on each other, or a big change to data, concurrency, money, security, or an interface others use.
+
+1. Put the user's messages that define the task into a temporary file, word for word, with the decisions they accepted. Leave out your reasoning; a reviewer who has it repeats it.
+2. Start one read-only subagent with the [brief](references/brief.md). One round is enough.
+3. Check each finding yourself: open the lines, reproduce the behavior, hold it against What Counts. Drop what does not stand.
+4. Report the rest, worst first: where it is, how a user gets there, what happens. If the user asked for the review, change nothing until they say so. If you started it, fix what stands, and say what was found.
+
+A clean review is a good result and not a guarantee: reviewers often miss races and boundary cases. Say what was not checked.

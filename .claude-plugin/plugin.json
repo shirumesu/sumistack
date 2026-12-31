@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "sumistack",
   "displayName": "Sumistack",
-  "version": "0.25.0",
-  "description": "Memory as plain Markdown files kept outside the repo, read and edited with the agent's own file tools under mechanical limits and shared across machines and agents through git, pre-commitment evaluation of proposals and designs, root-cause debugging, request-fidelity review, history-backed answers to why code is the way it is, a design-engineering process for product UI, and teaching that builds an idea up from the problem and draws it as an interactive page.",
+  "version": "0.26.0",
+  "description": "Engineering skills and project memory that keep a session's context down to what the task needs: talking a design decision through, product UI built as one system, root-cause debugging and independent review, explanations from everyday words to research depth, text for other people, writing skills, and Markdown memory kept outside the repository and synced through git.",
   "author": {
     "name": "shirumesu",
     "url": "https://github.com/shirumesu"
@@ -19,10 +19,11 @@
     "codex"
   ],
   "skills": "./skills/",
+  "hooks": "./hooks/shared.json",
   "interface": {
     "displayName": "Sumistack",
-    "shortDescription": "Project memory, proposal evaluation, debugging, request review, code history, design engineering, and teaching for coding agents.",
-    "longDescription": "Memory as plain Markdown files kept outside the repo, read and edited with the agent's own file tools under mechanical limits and shared across machines and agents through git, pre-commitment evaluation of proposals and designs, root-cause debugging, request-fidelity review, history-backed answers to why code is the way it is, a design-engineering process for product UI, and teaching that builds an idea up from the problem and draws it as an interactive page.",
+    "shortDescription": "Design discussion, product UI, debugging and review, explanation, writing, and project memory for coding agents.",
+    "longDescription": "Engineering skills and project memory that keep a session's context down to what the task needs: talking a design decision through, product UI built as one system, root-cause debugging and independent review, explanations from everyday words to research depth, text for other people, writing skills, and Markdown memory kept outside the repository and synced through git.",
     "developerName": "shirumesu",
     "category": "Productivity",
     "capabilities": [
@@ -34,9 +35,9 @@
     "privacyPolicyURL": "https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement",
     "termsOfServiceURL": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
     "defaultPrompt": [
-      "How about adding a login feature for good?",
-      "Complete this plan and update the documentation.",
-      "remember this project workflow."
+      "I want to add accounts and sync to this app. What do you think?",
+      "This page looks off. Find out why and fix it.",
+      "Explain how this module works, from the beginning."
     ],
     "brandColor": "#839f9f",
     "composerIcon": "./assets/icon.png",

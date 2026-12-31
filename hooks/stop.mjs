@@ -1,48 +1,22 @@
 #!/usr/bin/env node
-// Stop: check the memory files this turn changed, archive the session, and sync when the rules
-// say so. A failed check sends the agent back once with the problems; the same problems a second
-// time in one session are shown to the user instead, so a turn can always end.
-import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import { hook, sessionId } from "./lib.mjs";
+// Stop: archive the session, sync when the rules say so, and once the work is done have a fresh
+// subagent review what this turn changed in memory.
+import { additionalContext, hook, journal, sessionId } from "./lib.mjs";
 
-// Memory files with uncommitted changes, grouped by scope: { "projects/x": ["notes/a.md"] }.
-function changedMemory(dir, git) {
-  const scopes = {};
-  for (const rel of git(["ls-files", "-m", "-o", "--exclude-standard", "-z"], { cwd: dir }).split("\0").filter(Boolean)) {
-    const match = /^(context|projects\/[^/]+)\/(.+\.md)$/u.exec(rel);
-    if (!match || match[2].startsWith("sessions/") || !fs.existsSync(path.join(dir, rel))) continue;
-    (scopes[match[1]] ||= []).push(match[2]);
-  }
-  return scopes;
+// Edits since the last review: the files, and the commit the first of them started from.
+function unreviewed(entries) {
+  const edits = entries.slice(entries.findLastIndex(([kind]) => kind === "reviewed") + 1).filter(([kind]) => kind === "changed").map(([, edit]) => edit);
+  return edits.length ? { base: edits[0].base, files: [...new Set(edits.map(edit => edit.file))] } : null;
 }
 
-// Whether this session was already sent back with exactly these problems.
-function alreadyReported(stateDir, session, problems) {
-  const file = path.join(stateDir, "reported.json");
-  const seen = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
-  const digest = crypto.createHash("sha256").update(problems.join("\n")).digest("hex");
-  if (seen[session] === digest) return true;
-  fs.mkdirSync(stateDir, { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(Object.fromEntries([...Object.entries(seen).filter(([id]) => id !== session).slice(-19), [session, digest]]))}\n`);
-  return false;
-}
+// While these run the task is not over: they wake the agent again, and it may still write memory.
+const WAITING = ["subagent", "workflow", "teammate"];
 
 await hook("Stop", async (input, warnings) => {
   const session = sessionId(input);
-  const { git, stateDir, storeDir, storeKind } = await import("../skills/memo/scripts/store.mjs");
+  const { git, storeKind } = await import("../skills/memo/scripts/store.mjs");
   const kind = storeKind();
   if (kind === "missing") return {};
-  if (kind === "git") {
-    const { check } = await import("../skills/memo/scripts/check.mjs");
-    const problems = Object.entries(changedMemory(storeDir(), git)).flatMap(([scope, files]) => check(scope, files));
-    if (problems.length) {
-      const text = `Sumistack memo: the memory files changed in this session break the store's rules. Fix each one (the memo skill has the rules), then finish.\n${problems.join("\n")}`;
-      if (!alreadyReported(stateDir(), session, problems)) return { decision: "block", reason: text.slice(0, 4000) };
-      warnings.push(text);
-    }
-  }
   try {
     const { findCodexTranscript } = await import("../skills/memo/scripts/transcript.mjs");
     // Codex exports PLUGIN_ROOT to plugin hooks and may leave transcript_path out.
@@ -53,8 +27,17 @@ await hook("Stop", async (input, warnings) => {
   } catch (error) { warnings.push(`Sumistack memo could not archive this session: ${error.message}`); }
   if (kind !== "git") return {};
   const { sync, syncDue } = await import("../skills/memo/scripts/sync.mjs");
-  if (!syncDue()) return {};
-  try { sync(); }
-  catch (error) { warnings.push(`Sumistack memo sync failed at the end of this turn; the changes stay local until the next sync. ${error.message}`); }
-  return {};
+  if (syncDue()) {
+    try { sync(); }
+    catch (error) { warnings.push(`Sumistack memo sync failed at the end of this turn; the changes stay local until the next sync. ${error.message}`); }
+  }
+  const { read, add } = journal(session);
+  const edits = unreviewed(read());
+  if (!edits || input.background_tasks?.some(task => WAITING.includes(task.type))) return {};
+  // The reviewer deletes lines, so the original must be in git history first.
+  if (git(["status", "--porcelain", "--", ...edits.files]) !== "") return {};
+  add("reviewed", edits.base);
+  const changed = git(["diff", "--name-only", "-z", edits.base, "HEAD", "--", ...edits.files]).split("\0").filter(Boolean);
+  if (!changed.length) return {};
+  return additionalContext("Stop", `This task changed project memory. Start one background subagent (model: sonnet) with exactly this prompt and nothing from this conversation: "Run \`memo review ${edits.base.slice(0, 12)} ${changed.join(" ")}\` and do what it prints." When it is done, give its result in one line.`);
 });

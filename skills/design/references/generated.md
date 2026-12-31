@@ -20,9 +20,20 @@ The cause is always the same: without a decision, a model takes the most common 
 | **Everything fades up on load**, every card lifts on hover | An entrance on what was already there | Motion answers an action or shows a change ([feel.md](feel.md#motion)) |
 | **The kit untouched** | The theme equals the library's own default | The seven identity choices ([parameters.md](parameters.md#first-identity)) |
 
+## Type and Color
+
+- **Bold small text**, above all Chinese, Japanese, or Korean at 12 px or less: the strokes clot. Regular weight; size and color do the ranking.
+- **A weight the bundled font lacks.** Something else renders. Write the weight that does.
+- **The chosen item turns bold**, and its width jumps. Keep the weight; the fill marks the choice.
+- **Numbers in a column without tabular figures**; capital English labels in an interface of another language.
+- **A color per section icon, or a source label in the hue of a status.** Neutral ink, so that color keeps its meaning.
+- **An accent as small text on a light surface**, below 4.5:1, or a color tuned for one theme only. A deeper ink of the same hue, as a theme role.
+- **One hard edge** where the other edges of a region fade, or an empty band under one column while its neighbor runs to the bottom. Treat the edges alike; let the content fill the height.
+
 ## Words
 
 - **The same thing said twice**: a heading, a subtitle that repeats it, a helper line that explains it. Keep the first.
+- **Details strung together with " · "**, a full stop after a one-line hint, an exclamation mark. Separate elements, and no mark at the end.
 - **Advertising in a tool**: seamless, powerful, effortless. Name the thing or the number.
 - **A default written out**: "Enabled" on every row, "Completed" on every finished item. Show the exception.
 - **Vague buttons**: "Submit", "OK", "Learn more". The verb and the object: "Delete 3 reports".
@@ -48,4 +59,6 @@ The system falls apart in the same few ways. The first draft of one screen is us
 2. **Swap the name.** If the screen would fit any other product as it is, no identity choice has been made.
 3. **Remove one thing.** Take away the element with the weakest reason. If nothing is lost, leave it out and look for the next.
 
-For cleaning these signs out of finished screens, one by one with the owner's choice, use the deslop skill.
+To clear these signs out of finished screens, run a [system pass](../SKILL.md#system-pass). Leave a cue that people read at a glance (rating stars, a tag color the owner chose) even when a purer form exists.
+
+The signs under Type and Color, and choosing fixes one by one with the owner, are adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. Keep this credit in copies.

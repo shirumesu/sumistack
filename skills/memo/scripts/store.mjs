@@ -76,13 +76,3 @@ export function commitAndPull(dir, done) {
   }
   return remoteBranch;
 }
-
-// Codex reads ~/.codex/AGENTS.md; setup links it to the store, and Windows gets a copy instead.
-export function refreshCodexCopy() {
-  if (process.platform !== "win32") return;
-  const source = path.join(storeDir(), "AGENTS.md");
-  const target = path.join(os.homedir(), ".codex", "AGENTS.md");
-  if (!fs.existsSync(source) || !fs.existsSync(path.dirname(target))) return;
-  const text = fs.readFileSync(source, "utf8");
-  if (!fs.existsSync(target) || fs.readFileSync(target, "utf8") !== text) fs.writeFileSync(target, text);
-}

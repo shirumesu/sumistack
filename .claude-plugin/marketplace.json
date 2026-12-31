@@ -4,12 +4,12 @@
     "name": "shirumesu",
     "url": "https://github.com/shirumesu"
   },
-  "description": "Sumistack：放在项目外的 Markdown 记忆，动手前的方案评估，先复现再定位的调试，对照需求的审查，从历史里查清代码为什么这样写，做界面时的设计工程流程，以及从问题讲起、配交互网页的讲解。",
+  "description": "Sumistack：以项目为单位的工程 Skills 和记忆，让上下文里只留这次任务用得上的东西。谈清设计决定，把界面做成一个体系，从根因修 bug 和独立审查，由浅入深的讲解，写给别人看的文字，Skill 的写法，以及放在项目外的 Markdown 记忆。",
   "plugins": [
     {
       "name": "sumistack",
       "source": "./",
-      "description": "Sumistack：放在项目外的 Markdown 记忆，动手前的方案评估，先复现再定位的调试，对照需求的审查，从历史里查清代码为什么这样写，做界面时的设计工程流程，以及从问题讲起、配交互网页的讲解。",
+      "description": "Sumistack：以项目为单位的工程 Skills 和记忆，让上下文里只留这次任务用得上的东西。谈清设计决定，把界面做成一个体系，从根因修 bug 和独立审查，由浅入深的讲解，写给别人看的文字，Skill 的写法，以及放在项目外的 Markdown 记忆。",
       "category": "productivity",
       "policy": {
         "installation": "AVAILABLE",

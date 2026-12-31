@@ -1,106 +1,63 @@
 ---
 name: memo
-description: "Write, revise and remove the user's memory: plain Markdown files kept outside the repository (rules in MEMORY.md, short entries under notes/, long documents under docs/ and in folders that other skills own), shared across machines and agents through git. Load before writing memory - when the user asks to remember, correct, or forget something, corrects you, states a preference, or warns you, or the work reveals a pitfall that will recur - and land the write before the final reply. Also for /sumistack:memo tidy, a manual cleanup. Reading memory needs no skill: session start lists every file."
+description: "Write, correct, and prune project memory: Markdown files kept outside the repository. Use before changing it: when the user asks to remember, correct, or forget something or states a rule for this project, when work turns up something later sessions need and the code cannot tell them, or for a memory cleanup. Also use to search past sessions."
 ---
 
 # Memo
 
-Memory is plain Markdown in a git repository outside the product repositories, at `~/.agents/sumistack-memory`. Every session starts with the rules of two `MEMORY.md` files (every project, and this project) and a map of every other file with one line that says when to read it. You read and write the files with your own file tools. When the turn ends, a check runs on the files you changed and sends you back if one breaks the rules below. Most work earns no entry; no write is a normal outcome.
+What a session is given at its start, it carries to its end. A release checklist loaded into a session about a button costs that session attention and gives it nothing. So memory is good when it is small: it holds only what a later session cannot find in the project itself, and hands over at the start only what most tasks need. Most work adds nothing to it, and taking a line out is as useful as putting one in.
 
-## Layout
-
-```text
-~/.agents/sumistack-memory/
-  context/                 holds for every project
-  projects/<project>/      one project; its name is in the session-start text
-    MEMORY.md              rules that apply to most tasks here, handed over at every session start
-    notes/<topic>.md       short entries about one topic: pitfalls, facts, pointers
-    docs/<name>.md         anything longer than an entry: a procedure, a plan, a reference
-    <area>/                files that one skill or subject owns, such as design/
-    sessions/              archives of past sessions, written by the hooks; never edit them
-```
-
-- A new kind of memory is a new folder. Its index is the file named after it (`design/design.md`): it says what the folder holds and how its files relate.
-- No folder holds more than 12 memory files. Past that, group related files into a subfolder with its own index.
-- Every file except `MEMORY.md` opens with a frontmatter block:
-
-  ```text
-  ---
-  description: Read before publishing a version: the steps and the checks.
-  ---
-  ```
-
-  That one line, at most 160 characters, is all a later session sees of the file. Write the situation that should make an agent open it, not a title.
-
-## What Earns an Entry
-
-- The user corrects you, states a preference, or warns you about something.
-- A pitfall that will recur: an error a tool gives on a known input, a step that must not be skipped.
-- A decision and its reason that the code and its history do not show.
-
-Not worth saving: progress, finished work, one-off problems, rejected proposals nobody will raise again, general knowledge, overviews of the code, anything the code, git history or repository docs already answer, and secrets.
-
-## Where It Goes
-
-| What | Where |
-| --- | --- |
-| A rule that applies to most tasks in this project | The project's `MEMORY.md` |
-| The same, for every project | `context/MEMORY.md`, only when the user says it holds everywhere or the same preference shows up in a second, unrelated project |
-| A pitfall, fact or pointer tied to one topic | `notes/<topic>.md`; start a new file when no topic fits |
-| More than an entry can hold | `docs/<name>.md`, or the folder of the skill that owns the subject (design docs go to `design/`) |
-
-`MEMORY.md` costs context in every session and holds at most 3,000 characters. When it is full, move the rule that applies least often to a notes file. Do not compress rules into riddles to make room.
-
-Never write memory into the source repository.
-
-## Writing an Entry
-
-`MEMORY.md` and the files under `notes/` hold only headings and entries. An entry is one line:
+## Where Memory Lives
 
 ```text
-- When you publish a version, run `scripts/release.sh --check` first. Why: 0.3.1 shipped without the Windows build. [agent 2026-03-02]
+~/.agents/sumistack-memory/projects/<project>/
+  instruction.md        rules most tasks here need; every session gets it whole
+  TODO.md               open items; a session is told only how many
+  ARCHITECTURE.md       why the parts are arranged this way, where the code does not show it
+  memory/<topic>.md     notes some tasks need
+  skills/<name>.md      procedures of this project, made only with the user's consent
+  design/               design docs, kept by the design skill
+  sessions/             past sessions, written by a hook; do not edit
 ```
 
-- It ends with `[user <date>]` when the user said it and `[agent <date>]` when you concluded it. The date is the day it was written or last revised.
-- An `[agent]` entry carries `Why:` with what you saw: the error text, the failed command, the wrong result. A rule with no source is a guess; do not save it. For a `[user]` entry, add `Why:` when the user gave a reason.
-- At most 300 characters.
+At its start a session gets `instruction.md` and one line for each other file: its path and its `description`. `memo map` prints that text and the folder. Files that do not exist are not listed, so create one only when it has something to hold. Do not put memory in the source repository.
 
-Wording follows Simplified Technical English (ASD-STE100), which exists so that instructions are read one way only:
+## Does It Belong Here?
 
-- One instruction per sentence, in the imperative: "Run X", not "X should be run".
-- At most 25 words per sentence. A CJK character counts as half a word.
-- Condition first: "When Y, do X." A prohibition states its condition: "Do not X when Y."
-- One word for one thing. Use the name the code or the user uses, and the same name every time.
-- Name the literal thing a later session will meet: the command, the file, the error text, the host. Those are the words a search will use.
-- No vague qualifiers: "properly", "as needed", "if necessary", "etc.".
-- Write in the language the file already uses.
+Take the first place that fits:
 
-Long documents under `docs/` and in skill folders are ordinary Markdown: state rules, exceptions and reasons, and leave out what the code shows. A file holds at most 16,000 characters (a notes file 8,000); past that, split it by topic into files in one folder.
+1. **Nowhere.** It is recent or narrow and unlikely to come back.
+2. **The code.** A better name, type, or structure says it, or makes the mistake impossible.
+3. **A comment** beside the code it concerns. For a workaround, give the version it applies to and when it can go.
+4. **A lint rule**, when all three hold: a tool the project already runs has the rule, it almost never misfires, and the same mistake has come back. Ask the user first. Do not write rules of your own.
+5. **The document or script of the process** it concerns.
+6. **`instruction.md`**, when it is a convention most tasks here need.
+7. **`memory/<topic>.md`**, short, when only some tasks need it, or `ARCHITECTURE.md` when it is about the arrangement of the whole.
+8. **A project skill**, when the same procedure keeps coming back and needs judgment. Propose it, and write it only when the user agrees.
 
-## Before You Write
+A pitfall ends at step 5. If neither a comment nor the process has room for it, do not record it. A rule goes in `~/.agents/sumistack-memory/AGENTS.md`, which every project gets, only when the user says it holds for all of them.
 
-1. Read the file you are about to change. It is small. When an entry already covers the point, revise that line and its date; do not add a second one. The same thing said twice in different words is how memory rots.
-2. When you do not know which file holds it, run `memo search <words>`.
-3. When an entry is wrong, follow the code and the user, then correct the line or delete it. Git keeps the old text; leave no struck-through copy.
-4. When you move or rename a file, search for its path in the other files of the scope and fix them.
+What reaches 6 or 7 is what nothing else can tell: a rule the user set for this project, a decision whose reason is nowhere in the code or its history, the environment the project depends on (the servers it runs on, what the internal network allows), where something outside the repository is found. The setup of one person's computer is not that. Neither are progress, finished work, general knowledge, or an overview of the code. Never store secrets.
+
+## Writing It
+
+- **Read the file first**, and change the line that already covers the point instead of adding a second. `memo search <words>` finds it when you do not know the file.
+- **For each line you add to `instruction.md`, look for one to take out.** A line stays there only if most tasks would go wrong without it.
+- **Files are ordinary Markdown**, in whatever shape suits the content. All but `instruction.md` and `TODO.md` open with frontmatter that has a `description`, at most 160 characters, naming the situation in which to open the file: "Read before publishing a version", not "Release notes".
+- **Say when it applies**, and name the literal command, file, host, or message a later session will meet.
+- **Keep who said it.** Write a user's decision as the user's, with the date. When you are not sure the user said it, it is your own conclusion; write it as that, with what you saw.
+- **Correct a wrong line or delete it** in the turn you notice it. Git has the old text.
+- **Stay readable in one go**: 3,000 characters for `instruction.md`, 16,000 for any other file. Over that, delete first, then split by topic. Several files on one subject go in a folder with an index file named after it (`memory/release/release.md`), and sessions are shown the index alone.
+- **Use the edit tools, not the shell.** The hooks see only those edits.
+
+When memory changed, a hook asks you at the end of the task to start a reviewer that sees the change and not the conversation. Start it exactly as written: what you would add is what it is meant not to know. Mention a memory change to the user in one line, and say nothing when there was none.
 
 ## Past Sessions
 
-Projects that the store's `sessions.json` lists keep their conversations. `memo search <words> --sessions` adds the turns of past sessions that hold every word, newest first; `memo session <id> --turn <n>` prints the turns around a hit; `memo sessions` lists recent sessions. A past session shows what was true on its date. Check the code before you rely on it, and do not copy its conclusions into memory without that check.
+`memo search <words> --sessions` finds turns of past sessions that hold every word, `memo session <id> --turn <n>` prints the turns around one, and `memo sessions` lists recent sessions. They show what was true on their date: check the code before you rely on them.
 
-## The Check
+## Cleanup
 
-`memo check` runs the same check as the end of a turn: the limits above, the entry format, a description on every file, folder width, and key-shaped secrets. Fix what it names; do not work around it by moving text to a place it does not look.
+When the user asks for one, run `memo check` (`--all` for every project) and read the files whole. List what you would delete, merge, or move to an earlier step of the list above, one line each, and do what the user accepts.
 
-## Tidy
-
-Run only when the user asks (`/sumistack:memo tidy`).
-
-1. Run `memo check --all` and `memo map`, then read both `MEMORY.md` files and the notes of the project.
-2. Propose changes one line each: delete an entry that the code now contradicts or that no longer applies, merge two that say the same thing, move a rule that rarely applies out of `MEMORY.md`, fix a description that would not lead an agent to its file, split or regroup files.
-3. For each rule whose mistake a machine could catch, propose the check that makes it impossible instead: a type, a lint rule whose message names the fix, a hook, or a script, in the project the rule belongs to. A rule that needs judgment stays a rule.
-4. Apply only what the user accepts. For a check, show it failing on the old mistake, then delete the entry. Run `memo sync`.
-
-## Finish
-
-Land qualifying memory before the final reply and mention the write in one line. Keep a no-write decision silent. The hooks sync the store; when a sync failure is reported, tell the user, and do not resolve a git conflict in the store unless asked. Storage, sync and commands: [storage](references/storage.md).
+Read [storage](references/storage.md) when a sync fails, a session gets the wrong project, or the user asks how it works.

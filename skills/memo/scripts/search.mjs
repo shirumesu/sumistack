@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { sessionFiles } from "./archive.mjs";
-import { INDEX, SHARED, memoryFiles, parse, projectScope, scopeDir } from "./files.mjs";
+import { memoryFiles, parse, projectDir } from "./files.mjs";
 import { storeDir } from "./store.mjs";
 
 export const DEFAULT_LINES = 20;
@@ -25,25 +25,23 @@ function snippet(text, words) {
   return `${start ? "…" : ""}${flat.slice(start, start + SNIPPET)}${start + SNIPPET < flat.length ? "…" : ""}`;
 }
 
-// Lines of the project's and the shared memory that hold the words: all of them first, then the
-// lines that hold most of them. A file whose path or description matches is listed as a file.
+// Lines of the project's memory that hold the words: those with all of them first, then those
+// with most. A file whose path or description matches is listed as a file.
 export function searchMemory(projectId, query, limit = DEFAULT_LINES, dir = storeDir()) {
   const words = [...new Set(query.map(fold).filter(Boolean))];
   if (!words.length) throw new Error("Usage: memo search <word> [word...] [--sessions] [--limit <n>]");
+  const root = projectDir(projectId, dir);
   const found = [];
-  for (const scope of [projectScope(projectId), SHARED]) {
-    const root = scopeDir(scope, dir);
-    for (const rel of [...(fs.existsSync(path.join(root, INDEX)) ? [INDEX] : []), ...memoryFiles(root)]) {
-      const text = fs.readFileSync(path.join(root, rel), "utf8");
-      const { description } = parse(text);
-      const header = hits(fold(`${rel} ${description || ""}`), words);
-      if (header) found.push({ score: header, file: `${scope}/${rel}`, line: 0, text: description || "(no description)" });
-      text.split(/\r?\n/u).forEach((line, index) => {
-        if (/^(description\s*:|#|---)/u.test(line) || !line.trim()) return;
-        const score = hits(fold(line), words);
-        if (score) found.push({ score, file: `${scope}/${rel}`, line: index + 1, text: line.trim() });
-      });
-    }
+  for (const rel of memoryFiles(root)) {
+    const text = fs.readFileSync(path.join(root, rel), "utf8");
+    const { description } = parse(text);
+    const header = hits(fold(`${rel} ${description || ""}`), words);
+    if (header) found.push({ score: header, file: rel, line: 0, text: description || "(no description)" });
+    text.split(/\r?\n/u).forEach((line, index) => {
+      if (/^(description\s*:|#|---)/u.test(line) || !line.trim()) return;
+      const score = hits(fold(line), words);
+      if (score) found.push({ score, file: rel, line: index + 1, text: line.trim() });
+    });
   }
   const best = Math.max(0, ...found.map(item => item.score));
   const ranked = found.filter(item => item.score === best || item.score >= Math.ceil(words.length / 2)).sort((a, b) => b.score - a.score);
@@ -51,7 +49,7 @@ export function searchMemory(projectId, query, limit = DEFAULT_LINES, dir = stor
   if (!shown.length) return `Nothing in memory matches ${words.join(", ")}. Try another word (a tool, file, error text), or add --sessions to search past sessions.`;
   const lines = shown.map(item => `${item.file}${item.line ? `:${item.line}` : ""}: ${snippet(item.text, words)}`);
   if (ranked.length > shown.length) lines.push(`+${ranked.length - shown.length} more lines; add a word to narrow, or --limit ${Math.min(ranked.length, MAX_RESULTS)}.`);
-  return `${lines.join("\n")}\nPaths are relative to ${dir}.`;
+  return `${lines.join("\n")}\nPaths are relative to ${root}.`;
 }
 
 const load = file => JSON.parse(fs.readFileSync(file, "utf8"));

@@ -1,86 +1,74 @@
-// The mechanical gate on memory files: sizes, the entry line format, descriptions, folder width.
-// `check` returns one line per problem; an empty list means the files pass. The Stop hook runs it
-// on what a turn changed, and `memo check` on a whole scope.
+// Mechanical problems of memory files: too long to be read whole, naming files that are gone, or
+// holding a key. The PostToolUse hook asks about the file just read or written; `memo check` about
+// a whole project.
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { INDEX, LIMITS, memoryFiles, parse, scopeDir, scopeMap } from "./files.mjs";
+import { INSTRUCTION, LIMITS, TODO, memoryFiles, parse, projectDir, readingList } from "./files.mjs";
 import { hasKey } from "./secrets.mjs";
 import { storeDir } from "./store.mjs";
 
-const TAG = /\s\[(user|agent) \d{4}-\d{2}-\d{2}\]$/u;
-const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
-
-// Words in a sentence: runs of non-space text between CJK characters, plus half a word per CJK
-// character. A path or a command in backticks is one word.
-export function wordCount(sentence) {
-  const cjk = (sentence.match(CJK) || []).length;
-  const words = sentence.replace(/`[^`]*`/gu, " code ").replace(CJK, " ").split(/[\s，、：:（）()"“”'‘’《》<>/]+/u).filter(part => /[\p{Letter}\p{Number}]/u.test(part)).length;
-  return words + cjk / 2;
+// A build output is named rightly even when it is not there now.
+function ignored(checkout, rel) {
+  try { execFileSync("git", ["-C", checkout, "check-ignore", "-q", rel], { stdio: "ignore", timeout: 2000 }); return true; }
+  catch (error) { if (error.status === 1 || error.status === 128) return false; throw error; }
 }
 
-const sentences = text => text.replace(/`[^`]*`/gu, match => match.replace(/[.;!?]/gu, "_")).split(/[。；！？]|[.;!?](?=\s|$)/u).map(part => part.trim()).filter(Boolean);
-
-// Files of entries hold nothing but headings and one-line entries.
-function entryProblems(lines, startLine) {
-  const problems = [];
-  lines.forEach((line, index) => {
-    const at = startLine + index;
-    if (!line.trim() || /^#{1,3} \S/u.test(line)) return;
-    if (!line.startsWith("- ")) { problems.push(`line ${at}: only headings and one-line entries ("- ...") belong here; move longer text to a file under docs/`); return; }
-    if (line.length > LIMITS.entry) problems.push(`line ${at}: the entry has ${line.length} characters (limit ${LIMITS.entry}); cut it, or move the detail to a file under docs/ and keep a one-line pointer`);
-    const tag = TAG.exec(line);
-    if (!tag) { problems.push(`line ${at}: the entry must end with [user YYYY-MM-DD] or [agent YYYY-MM-DD]`); return; }
-    const text = line.slice(2, tag.index);
-    if (tag[1] === "agent" && !/\bWhy: \S/u.test(text)) problems.push(`line ${at}: an [agent] entry needs "Why: <the failure or evidence seen>" before the tag`);
-    for (const sentence of sentences(text.replace(/\bWhy: /u, ""))) {
-      const words = wordCount(sentence);
-      if (words > LIMITS.sentence) problems.push(`line ${at}: a sentence has about ${Math.ceil(words)} words (limit ${LIMITS.sentence}; a CJK character counts as half): "${sentence.slice(0, 40)}…"; split it, one instruction per sentence`);
-    }
-  });
-  return problems;
+// Paths the text names that do not exist: relative Markdown links, paths into the store, and
+// `dir/file.ext` in backticks whose first directory exists in the repository or in the project's
+// memory. Everything else (commands, globs, placeholders, URLs, other machines' paths) is left
+// alone, because a false alarm costs more than a missed one. `checkout` is null when the
+// repository of this memory is not the one at hand.
+export function staleReferences(text, file, root, checkout, store = storeDir()) {
+  const prose = text.replace(/^(```|~~~)[\s\S]*?^\1/gmu, "");
+  const stale = new Set();
+  for (const [, target] of prose.matchAll(/\]\(<?([^)\s>#]+)(?:#[^)]*)?>?\)/gu)) {
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/|~)/iu.test(target)) continue;
+    if (!fs.existsSync(path.resolve(path.dirname(file), decodeURI(target)))) stale.add(target);
+  }
+  for (const [, code] of prose.matchAll(/`([^`\n]+)`/gu)) {
+    const target = code.replace(/(?::\d+)+$/u, "").replace(/\/$/u, "");
+    if (/[\s*?<>{}$|…]|:\/\//u.test(target)) continue;
+    const inStore = /^~\/\.agents\/sumistack-memory\/(.+)$/u.exec(target)?.[1] ?? (target.startsWith(`${store}/`) ? target.slice(store.length + 1) : null);
+    if (inStore !== null) { if (!fs.existsSync(path.join(store, inStore))) stale.add(target); continue; }
+    if (!checkout || !/^[^/~.][^/]*\/.*\.[A-Za-z0-9]{1,8}$/u.test(target)) continue;
+    const bases = [checkout, root, path.dirname(file)];
+    if (!bases.some(base => fs.existsSync(path.join(base, target.split("/")[0]))) || bases.some(base => fs.existsSync(path.join(base, target)))) continue;
+    if (!ignored(checkout, target)) stale.add(target);
+  }
+  return [...stale];
 }
 
-// One file's problems. `rel` is its path inside the scope.
-export function fileProblems(file, rel) {
+// What the reminder tells while a file is in use: over a limit, or a reference that is gone.
+// `rel` is the file's path in the project's memory folder.
+export function fileProblems(root, rel, checkout, store = storeDir()) {
+  const file = path.join(root, rel);
   const text = fs.readFileSync(file, "utf8");
   const problems = [];
-  if (hasKey(text)) problems.push("it holds what looks like a key or token; remove it");
-  if (rel === INDEX) {
-    if (text.length > LIMITS.index) problems.push(`it has ${text.length} characters (limit ${LIMITS.index}); keep only what applies to most tasks here and move the rest to a topic file under notes/`);
-    return [...problems, ...entryProblems(text.split(/\r?\n/u), 1)];
+  const limit = rel === INSTRUCTION ? LIMITS.instruction : LIMITS.file;
+  if (text.length > limit) {
+    problems.push(`it has ${text.length} characters (limit ${limit}); ${rel === INSTRUCTION ? "delete what most tasks here do not need, or move it to a file under memory/" : "delete what no longer helps, then split the rest by topic"}`);
   }
-  const { description, body } = parse(text);
-  const isNotes = rel.split("/")[0] === "notes";
-  const limit = isNotes ? LIMITS.notes : LIMITS.file;
-  if (description === null) problems.push('it must open with a frontmatter block that has `description: <when to read this file>`');
-  else if (description.length > LIMITS.description) problems.push(`its description has ${description.length} characters (limit ${LIMITS.description})`);
-  if (text.length > limit) problems.push(`it has ${text.length} characters (limit ${limit}); split it by topic into files in one folder${isNotes ? "" : ", with an index file named after the folder"}`);
-  if (isNotes) problems.push(...entryProblems(body.split(/\r?\n/u), text.slice(0, text.length - body.length).split(/\r?\n/u).length));
+  const { description } = parse(text);
+  if (description?.length > LIMITS.description) problems.push(`its description has ${description.length} characters (limit ${LIMITS.description})`);
+  const stale = staleReferences(text, file, root, checkout, store);
+  if (stale.length) problems.push(`it names ${stale.join(", ")}, which no longer exist${stale.length === 1 ? "s" : ""}; correct or delete that line`);
   return problems;
 }
 
-// Problems in a scope ("context" or "projects/<name>"). With `only` (paths relative to the scope),
-// just those files and the folders they sit in; without it, everything.
-export function check(scope, only = null, dir = storeDir()) {
-  const root = scopeDir(scope, dir);
-  const lines = [];
-  const files = [...(fs.existsSync(path.join(root, INDEX)) ? [INDEX] : []), ...memoryFiles(root)];
-  const label = rel => (rel === "." ? `${scope}/` : `${scope}/${rel}`);
-  for (const rel of files) {
-    if (only && !only.includes(rel)) continue;
-    for (const problem of fileProblems(path.join(root, rel), rel)) lines.push(`${label(rel)}: ${problem}`);
-  }
-  const folders = new Map();
-  for (const rel of files) {
-    const folder = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "";
-    folders.set(folder, (folders.get(folder) || 0) + 1);
-  }
-  for (const [folder, count] of folders) {
-    if (count <= LIMITS.folder || (only && !only.some(rel => (rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "") === folder))) continue;
-    lines.push(`${label(folder || ".")}: ${count} files in one folder (limit ${LIMITS.folder}); group related files into a subfolder with an index file named after it`);
-  }
-  if (scopeMap(scope, LIMITS.map, dir).over) {
-    lines.push(`${label(".")}: the file map does not fit ${LIMITS.map} characters even with every folder collapsed; shorten descriptions or merge top-level folders`);
-  }
+// Problems of a project's whole memory, one line each.
+export function check(projectId, checkout, dir = storeDir()) {
+  const root = projectDir(projectId, dir);
+  const lines = memoryFiles(root).flatMap(rel => {
+    const problems = fileProblems(root, rel, checkout, dir);
+    const text = fs.readFileSync(path.join(root, rel), "utf8");
+    if (hasKey(text)) problems.push("it holds what looks like a key or token; remove it");
+    if (rel !== INSTRUCTION && rel !== TODO && parse(text).description === null) {
+      problems.push("it needs frontmatter with `description: <when to read this file>`");
+    }
+    return problems.map(problem => `projects/${projectId}/${rel}: ${problem}`);
+  });
+  const length = readingList(projectId, dir).join("\n").length;
+  if (length > LIMITS.list) lines.push(`projects/${projectId}/: the reading list every session starts with has ${length} characters (limit ${LIMITS.list}); merge files, or put related ones in a folder with an index file named after it`);
   return lines;
 }

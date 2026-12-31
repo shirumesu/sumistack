@@ -4,7 +4,7 @@
 
 <h3>Sumistack ~ 墨</h3>
 
-<p><sub>给 Codex 和 Claude Code 用的小型 Skills，加上放在项目外面的知识库</sub></p>
+<p><sub>给 Codex 和 Claude Code 用的工程 Skills，加上放在项目外面的项目记忆</sub></p>
 
 <p>
   <a href="https://github.com/shirumesu/sumistack/releases"><img alt="版本" src="https://img.shields.io/github/v/release/shirumesu/sumistack?label=%E7%89%88%E6%9C%AC&color=22B388"></a>
@@ -21,6 +21,8 @@
 [English](README.en.md) | 简体中文
 
 </div>
+
+模型能把一件事做到多好，很大程度上看它的上下文里有什么：一份发版清单跟着进了改按钮的会话，占了注意力，一点忙也帮不上。Sumistack 的 Skills、记忆和 Hooks 都按这一点取舍：每个会话都要带上的部分尽量短，其余的用到才读，需要独立判断的事交给没看过对话的子代理。
 
 ## 安装
 
@@ -64,7 +66,7 @@ codex plugin marketplace add https://github.com/shirumesu/sumistack.git
 git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
 ```
 
-这种方式只有 Skills，不包含 Hooks 和 `memo` 命令：会话开始时不会送入记忆，也没有校验、存档和同步。
+这种方式只有 Skills，不包含 Hooks 和 `memo` 命令：会话开始时不会送入记忆，也没有提醒、复核、存档和同步。
 
 </details>
 
@@ -76,86 +78,69 @@ git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
 
 | Skill | 做什么 |
 | --- | --- |
-| consider | 动手前判断值不值得做、怎么做、会锁定什么 |
-| memo | 把代码里找不到的东西记成项目之外的 Markdown 文件：你的偏好和纠正、会再遇到的坑、放不进一行的流程和规格。经一个 git 仓库跨机器、跨 Agent 同步；Agent 用自己的读写工具直接读写，每轮结束有一道机械校验 |
-| diagnose | 先拿到能复现的命令，找到根因再修 |
-| inspect | 用新上下文的子代理对照原始需求审查改动。你要求时运行；需求有多条明确要求或来自成文的需求文档时，Agent 也会在交付前自己跑一次 |
-| why | 从提交、PR、issue 和记忆里查清代码为什么是现在这样，注明出处，分开记录和推断，并检查当初的理由是否还成立 |
-| teach | 把算法、论文、代码或系统讲到听懂为止：从问题讲起，一次只讲一步，用一个小到能手算的例子；从你的回复判断哪里没懂，同一处第二次没懂就换表达形式；有东西可看时，按内容做一页能动手的 HTML |
-| design | 把界面从用途做到收尾的设计工程流程：每个元素先写清一生的十个阶段（出现、静止、悬停、按下、进行中、成功、失败、选中或不可用、内容变化、离开）再写代码，不只画静止时的样子；从零搭设计体系分九步，每步有交付和验收；没有体系的产品可以直接用一套起步参数（间距、圆角、字号、颜色、动效）和一页能打开看的样板；也管整体审核和从零定外观，附两个脚本：统计写死的数值，查没做完的地方和 AI 感 |
-| deslop | 给已有设计语言的产品去掉“AI 味”：逐页审查粗体小字、无意义的彩色、闪光图标、重复的状态和不齐的间距，你逐条选，只改选中的并同步设计文档 |
+| consider | 像和资深架构师聊天一样，把一个想法、一次选型谈清楚：先弄明白真正要决定的是什么，决定留给你 |
+| design | 把界面当成一个体系来做：从用途、流程，到数值、组件和每个元素的完整状态，做完渲染出来、实际用过再交付。也管搭设计体系、定新外观、整体审核和去掉 AI 味 |
+| inspect | 改 bug 时从症状沿调用路径找到根因，在那里修；审查时让没看过对话的子代理对照需求找作者看不到的问题，再逐条核实。先分清是代码的问题还是环境的问题 |
+| explain | 把概念、算法、论文、代码或系统讲到听懂为止，也能查清代码为什么写成这样。用日常的话从问题讲起，想深入可以一层层讲到论文级别，需要时做成能动手的网页 |
+| write | 写给别人看的文字：邮件、README、文档、更新说明、PR 描述、界面文案。先想清读者是谁、哪些不必说，再动笔 |
+| flowit | 判断一件事该不该写成 Skill、放在哪里、写什么，依据是它要占多少上下文。脚手架和打包交给 skill-creator |
+| memo | 维护项目记忆：判断什么值得记，放在哪里，什么该删 |
 
 ### 记忆
 
-记忆是放在项目之外的纯 Markdown 文件，在一个你自己的私有 git 仓库里，克隆到 `~/.agents/sumistack-memory`，不需要在项目里加任何文件：
+记忆是纯 Markdown 文件，在一个你自己的私有 git 仓库里，克隆到 `~/.agents/sumistack-memory`，按项目分开。项目里不需要加任何文件：
 
 ```text
 ~/.agents/sumistack-memory/
-  AGENTS.md                     你的长期指令，由 Claude Code 和 Codex 自己加载
-  sessions.json                 哪些项目的会话存档包含对话正文
-  context/                      所有项目共用的范围，结构同下
+  AGENTS.md                你对所有项目的指令
+  sessions.json            哪些项目的会话存档包含对话正文
   projects/<project>/
-    MEMORY.md                   这个项目里大多数任务都适用的规则，每个会话开始时整份送入
-    notes/<主题>.md             按主题放的一行条目：坑、事实、指向
-    docs/<名字>.md              放不进一行的东西：流程、方案、参考
-    design/ 等                  某个 skill 或某类内容自己的文件夹，与文件夹同名的文件是它的索引
-    sessions/                   每个会话一份存档，由 Hook 写入
+    instruction.md         这个项目里多数任务都要守的规则
+    TODO.md                还没做的事
+    ARCHITECTURE.md        整体结构，以及代码里看不出的理由
+    memory/<主题>.md       只有部分任务用得上的线索
+    skills/<名字>.md       这个项目自己的 Skill，你同意才会有
+    design/                设计文档，由 design 维护
+    sessions/              每个会话一份存档，由 Hook 写入
 ```
 
-要加一类新的记忆，就加一个文件夹。Agent 用自己的读写工具直接读写这些文件，你在对话里看得到每一次读和改，也可以在 GitHub 或任何编辑器里直接看、直接改。
+文件用到才建。会话开始时，Agent 拿到整份 `instruction.md`，其余文件每个只有一行：路径，加上什么时候该读它。`memo map` 打印的就是这段内容。
 
-**每个会话开始时**，Hook 送给 Agent 一段固定的内容：共用范围和当前项目的两份 `MEMORY.md`，加上其余每个记忆文件的一行说明（什么时候该读它）。送什么只取决于文件本身，不按提问匹配；`memo map` 打印的就是这段内容。
-
-**写入有机械门槛**，每轮结束时 Hook 检查这一轮改过的记忆文件，不合格就让 Agent 当场改好：
-
-| 门槛 | 数值 |
-| --- | --- |
-| 一份 `MEMORY.md` | 最多 3,000 字符 |
-| 一条条目 | 一行，最多 300 字符，结尾标 `[user 日期]`（你说的）或 `[agent 日期]`（Agent 自己得出的，必须带 `Why:` 写明看到了什么） |
-| 条目里的一句话 | 最多 25 个词，一个中日韩字符算半个词；一句只说一件事，先写条件再写做法（取自 ASD-STE100 简化技术英语） |
-| `notes/` 下的文件 | 最多 8,000 字符，只放标题和条目 |
-| 其他记忆文件 | 最多 16,000 字符，开头必须有一行 `description` 说明什么时候读它（最多 160 字符） |
-| 一个文件夹 | 最多 12 个记忆文件，再多就分子文件夹并加索引 |
-
-什么值得记、记到哪、怎么措辞，写在 [memo skill](skills/memo/SKILL.md) 里；每个数值的出处见[使用说明](docs/spec.md)。
-
-**过去的会话**按项目存档（`sessions.json` 决定哪些项目保留对话正文）。`memo search <词> --sessions` 找出包含这些词的历史对话，`memo session <id> --turn <n>` 读其中一段。
+代码、注释、git log 或文档能告诉 Agent 的，不记。踩过的坑写在代码旁边的注释里，或者写进它所属的脚本和流程文档。完整的取舍在 [memo](skills/memo/SKILL.md) 里。
 
 ### Hooks
 
-| 时机 | 做什么 |
-| --- | --- |
-| 会话开始 | 同步记忆库，送入两份 `MEMORY.md` 和文件地图 |
-| 每轮回复结束 | 检查这一轮改过的记忆文件，存档会话，有改动时同步；失败会显示出来 |
+| 时机 | 做什么 | 宿主 |
+| --- | --- | --- |
+| 会话开始 | 同步记忆库，送入上面那段内容。宿主没有全局指令文件时，一并送入 `AGENTS.md` | 两者 |
+| 子代理启动 | 一行：项目规则在哪个文件 | Claude Code |
+| 读写记忆文件 | 文件过长或提到的文件已经不在时，提醒一行；同一问题每个会话只提醒一次 | Claude Code |
+| 每轮结束 | 存档会话并同步。这一轮改过记忆时，让一个没看过对话的子代理复核，只删、并、移，不改写 | 两者；复核仅 Claude Code |
 
 ### memo 命令
 
 | 命令 | 做什么 |
 | --- | --- |
 | `memo map` | 打印会话开始时送给 Agent 的内容 |
-| `memo search <词> [--sessions]` | 在本项目和共用范围的记忆里按词找行；加 `--sessions` 同时找过去的会话 |
+| `memo search <词> [--sessions]` | 在本项目的记忆里按词找行；加 `--sessions` 同时找过去的会话 |
 | `memo sessions`、`memo session <id>` | 列出过去的会话；读其中一段 |
-| `memo check [--all]` | 按上面的门槛检查记忆文件 |
+| `memo check [--all]` | 找出过长、没有说明、引用失效的记忆文件 |
 | `memo sync` | 立即同步 |
 
-同步就是普通的 git：提交本机改动、变基到远端、推送。两台机器改了同一行时会中止并写明是哪些文件，在记忆库里 `git pull --rebase` 解决。
-
-`AGENTS.md` 只有一份：`~/.claude/CLAUDE.md` 只留一行 `@~/.agents/sumistack-memory/AGENTS.md`，`~/.codex/AGENTS.md` 链接到同一个文件。
-
-每台机器装好插件后在终端运行一次（需要 Node.js 22.13 以上；会逐项显示要改什么，确认后才改）：
+每台机器装好插件后，在终端运行一次（需要 Node.js 22.13 以上；会逐项显示要改什么，确认后才改）：
 
 ```shell
 node <sumistack>/bin/sumistack.mjs memo setup <你的私有仓库地址>
 ```
 
-从 0.21 及更早版本升级的机器也要再运行一次：它会去掉旧版注册的 memo MCP 服务，并把 Claude Code 的权限规则改成允许读写记忆库的文件。手动整理用 `/sumistack:memo tidy`。详见[使用说明](docs/spec.md)。
+安装时改了什么、怎样同步、怎样看和改记忆，见[使用说明](docs/spec.md)。
 
 <br>
 
 ## 致谢与许可
 
-- [superpowers](https://github.com/obra/superpowers)、[gstack](https://github.com/garrytan/gstack)、[Waza](https://github.com/tw93/waza)
+- [superpowers](https://github.com/obra/superpowers)、[gstack](https://github.com/garrytan/gstack)、[Waza](https://github.com/tw93/waza)、[mattpocock/skills](https://github.com/mattpocock/skills)、[pstack](https://github.com/cursor/plugins/tree/main/pstack)
 - design 参考了 [impeccable](https://github.com/pbakaus/impeccable)、[emilkowalski/skills](https://github.com/emilkowalski/skills)、[interface-design](https://github.com/Dammyjay93/interface-design)、[make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better)、[shadcn/ui 的 skill](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn)、[design.md](https://github.com/google-labs-code/design.md) 和 [vibedesign.tips](https://vibedesign.tips/zh/) 的做法
-- deslop 改编自 Damir Sokolovsky 的 [unslop](https://github.com/heydamir/unslop)，`skills/deslop/` 沿用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- `skills/design/references/generated.md` 里的部分迹象和逐条挑选的做法改编自 Damir Sokolovsky 的 [unslop](https://github.com/heydamir/unslop)，这部分沿用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 以 [MIT](LICENSE) 开源。更新记录见 [CHANGELOG.md](CHANGELOG.md)。

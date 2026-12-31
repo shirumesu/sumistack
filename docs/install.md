@@ -2,7 +2,7 @@
 
 This document is for the AI agent that performs the installation. Install only Sumistack, verify the selected install path, and report the result.
 
-Plugin Hooks and the `memo` command require Node.js 22.13 or newer and `git` on the host's PATH. Check `node --version` and `git --version` for plugin methods; report missing prerequisites rather than claiming Hooks are operational from file presence alone. No npm install or hosted service is needed. Skills-only methods have no Hooks, no memo tools and no `memo` command, so they have no memory.
+Plugin Hooks and the `memo` command require Node.js 22.13 or newer and `git` on the host's PATH. Check `node --version` and `git --version` for plugin methods; report missing prerequisites rather than claiming Hooks are operational from file presence alone. No npm install or hosted service is needed. Skills-only methods have no Hooks and no `memo` command, so they have no memory.
 
 Memory lives outside every project: plain Markdown files in `~/.agents/sumistack-memory`, a git clone of a repository the user owns (see [memory storage](spec.md)). Creating or cloning it and pointing `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` and `~/.claude/settings.json` at it is `sumistack memo setup`, a separate step the user runs and confirms; it is not part of installation. Do not migrate unrelated projects as part of an installation.
 
@@ -28,13 +28,12 @@ The required skills are:
 
 ```text
 consider
-deslop
 design
-diagnose
+explain
+flowit
 inspect
 memo
-teach
-why
+write
 ```
 
 ## Method: Codex Plugin
@@ -67,18 +66,18 @@ sumistack
   bin/sumistack.mjs
   bin/memo
   skills/consider/SKILL.md
-  skills/deslop/SKILL.md
   skills/design/SKILL.md
   skills/design/scripts/census.mjs
-  skills/diagnose/SKILL.md
+  skills/explain/SKILL.md
+  skills/flowit/SKILL.md
   skills/inspect/SKILL.md
   skills/memo/SKILL.md
   skills/memo/references/storage.md
   skills/memo/scripts/cli.mjs
   skills/memo/scripts/files.mjs
-  skills/teach/SKILL.md
-  skills/why/SKILL.md
+  skills/write/SKILL.md
   hooks/hooks.json
+  hooks/shared.json
   hooks/session_start.mjs
   hooks/stop.mjs
 ```
@@ -101,20 +100,20 @@ sumistack
   bin/sumistack.mjs
   bin/memo
   hooks/hooks.json
+  hooks/shared.json
   hooks/session_start.mjs
   hooks/stop.mjs
   skills/consider/SKILL.md
-  skills/deslop/SKILL.md
   skills/design/SKILL.md
   skills/design/scripts/census.mjs
-  skills/diagnose/SKILL.md
+  skills/explain/SKILL.md
+  skills/flowit/SKILL.md
   skills/inspect/SKILL.md
   skills/memo/SKILL.md
   skills/memo/references/storage.md
   skills/memo/scripts/cli.mjs
   skills/memo/scripts/files.mjs
-  skills/teach/SKILL.md
-  skills/why/SKILL.md
+  skills/write/SKILL.md
 ```
 
 Run `node <plugin>/bin/memo --help` and confirm it prints the command list (map, search, check, sync and the rest). Termination condition: `sumistack` is installed and enabled, or plugin source addition succeeded but host enablement requires user interaction that the agent cannot perform.
@@ -151,14 +150,13 @@ unzip sumistack-skills.zip -d <skills-dir>
 <skills-dir>/
   sumistack/
     consider/SKILL.md
-    deslop/SKILL.md
     design/SKILL.md
-    diagnose/SKILL.md
+    explain/SKILL.md
+    flowit/SKILL.md
     inspect/SKILL.md
     memo/SKILL.md
     memo/references/storage.md
-    teach/SKILL.md
-    why/SKILL.md
+    write/SKILL.md
 ```
 
 If the host does not scan nested directories, ask before moving the skill directories directly under `<skills-dir>`.
@@ -183,14 +181,13 @@ git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
 <skills-dir>/
   sumistack/
     skills/consider/SKILL.md
-    skills/deslop/SKILL.md
     skills/design/SKILL.md
-    skills/diagnose/SKILL.md
+    skills/explain/SKILL.md
+    skills/flowit/SKILL.md
     skills/inspect/SKILL.md
     skills/memo/SKILL.md
     skills/memo/references/storage.md
-    skills/teach/SKILL.md
-    skills/why/SKILL.md
+    skills/write/SKILL.md
 ```
 
 If the host does not scan nested directories, ask before creating links or copying skill directories directly under `<skills-dir>`.
@@ -211,7 +208,7 @@ After a plugin install, tell the user how to set up memory on this machine and l
 node <plugin>/bin/sumistack.mjs memo setup <private-repository-url>
 ```
 
-Without a URL it creates a local repository with no remote. On a machine upgraded from 0.21 or earlier it also removes the memo MCP server those versions registered with Codex. Run it yourself only when the user asks, and pass `--yes` only when they want every change applied unseen. It stops, changing nothing, when `~/.agents/sumistack-memory` exists without git or when the user's existing instructions would be overwritten.
+Without a URL it creates a local repository with no remote. Run it yourself only when the user asks, and pass `--yes` only when they want every change applied unseen. It stops, changing nothing, when `~/.agents/sumistack-memory` exists without git or when the user's existing instructions would be overwritten.
 
 ## Completion
 

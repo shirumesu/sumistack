@@ -4,7 +4,7 @@
 
 <h3>Sumistack ~ 墨</h3>
 
-<p><sub>Small Skills for Codex and Claude Code, plus a knowledge store that lives outside the project</sub></p>
+<p><sub>Engineering Skills for Codex and Claude Code, with project memory kept outside your projects</sub></p>
 
 <p>
   <a href="https://github.com/shirumesu/sumistack/releases"><img alt="Version" src="https://img.shields.io/github/v/release/shirumesu/sumistack?label=Version&color=22B388"></a>
@@ -21,6 +21,8 @@
 English | [简体中文](README.md)
 
 </div>
+
+How well a model does a task depends a great deal on what is in its context. A release checklist that comes along into a session about a button takes attention and gives nothing back. The Skills, the memory, and the Hooks of Sumistack are all shaped by that: what every session has to carry is kept short, the rest is read when it is needed, and what calls for an independent view goes to a subagent that has not seen the conversation.
 
 ## Installation
 
@@ -64,7 +66,7 @@ Download [sumistack-skills.zip](https://github.com/shirumesu/sumistack/releases/
 git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
 ```
 
-This gives you only the Skills, not the Hooks or the `memo` command: no memory is handed over at session start, and nothing is checked, archived or synced.
+This gives you only the Skills, not the Hooks or the `memo` command: no memory is handed over at session start, and nothing is reviewed, archived or synced.
 
 </details>
 
@@ -76,71 +78,54 @@ This gives you only the Skills, not the Hooks or the `memo` command: no memory i
 
 | Skill | What it does |
 | --- | --- |
-| consider | Before you start, judge whether it is worth doing, how to do it, and what the choice locks in |
-| memo | Keep what the code cannot tell as Markdown files outside the project: your preferences and corrections, pitfalls that will recur, and the procedures and specs that do not fit in a line. Synced across machines and agents through a git repository; agents read and edit the files with their own tools, and a mechanical check runs at the end of each turn |
-| diagnose | Get a command that reproduces the problem, find the root cause, then fix it |
-| inspect | Review the change against the original request with a subagent in a fresh context. Runs when you ask, and the agent runs it once before reporting done when the request has several explicit requirements or comes from a written spec, issue or plan |
-| why | Find out why code is the way it is from commits, pull requests, issues and memory, with citations, keeping the record apart from inference and checking whether the original reason still holds |
-| teach | Explain an algorithm, a paper, code or a system until it is understood: start from the problem, one step at a time, on an example small enough to check by hand; read your replies for what is still missing, and change the form when the same point fails twice; when there is something to see, build an interactive HTML page designed for that subject |
-| design | A design-engineering process that takes product UI from purpose to finished: every element gets its whole life written down before its code (appear, rest, hover, press, busy, done, failed, selected or unavailable, changing content, leave), not only its look at rest; building a design system from nothing takes nine phases, each with a result and a gate; a product without one can start from a ready set of values (spacing, radius, type, color, motion) and a sample page that shows them; also covers app-wide audits and designing a look from nothing, and comes with two scripts, one that counts hard-coded values and one that finds unfinished places and signs of generated design |
-| deslop | Strip the AI-generated look from a product that already has a design language: audit each screen for bold small text, meaningless color, sparkle icons, repeated status, and off-grid spacing; you pick item by item, and only the picks are applied and written back to the design docs |
+| consider | Talks an idea or a technology choice through the way a senior architect would: finds what is really being decided, and leaves the decision to you |
+| design | Treats an interface as one system: from purpose and flow to values, components, and every state of an element, rendered and used before it is called done. Also sets up design systems, designs new looks, audits, and removes the generated look |
+| inspect | For a bug, follows the call path from the symptom to the root cause and fixes it there. For a review, has a subagent that has not seen the conversation look for what the author cannot see, then checks every finding. Tells a fault in the code from a fault in the environment |
+| explain | Explains a concept, algorithm, paper, code, or system until it is understood, or finds out why code came to be this way. Starts from the problem in everyday words, goes as deep as the research when you want it, and builds a page to try when that helps |
+| write | Text for other people: email, READMEs, documentation, release notes, pull requests, interface copy. Decides who reads it and what they need not be told before writing |
+| flowit | Decides whether something should be a skill, where it lives, and what goes in it, by what it costs in context. Leaves scaffolding and packaging to skill-creator |
+| memo | Keeps project memory: what is worth recording, where, and what to delete |
 
 ### Memory
 
-Memory is plain Markdown kept outside your projects, in a private git repository of your own cloned to `~/.agents/sumistack-memory`. Nothing is added to a project:
+Memory is plain Markdown in a private git repository of your own, cloned to `~/.agents/sumistack-memory` and divided by project. Nothing is added to a project:
 
 ```text
 ~/.agents/sumistack-memory/
-  AGENTS.md                     your standing instructions, loaded by Claude Code and Codex themselves
-  sessions.json                 which projects' session archives include the conversation
-  context/                      the scope every project shares; same structure as below
+  AGENTS.md                your instructions for every project
+  sessions.json            which projects' session archives include the conversation
   projects/<project>/
-    MEMORY.md                   rules that apply to most tasks in this project, handed over whole at every session start
-    notes/<topic>.md            one-line entries by topic: pitfalls, facts, pointers
-    docs/<name>.md              what does not fit in a line: procedures, plans, references
-    design/ and the like        a folder that one skill or subject owns; the file named after the folder is its index
-    sessions/                   one archive per session, written by a hook
+    instruction.md         rules most tasks in this project need
+    TODO.md                what is still open
+    ARCHITECTURE.md        the overall structure, and the reasons the code does not show
+    memory/<topic>.md      notes only some tasks need
+    skills/<name>.md       this project's own skills, made only when you agree
+    design/                design docs, kept by the design skill
+    sessions/              one archive per session, written by a hook
 ```
 
-A new kind of memory is a new folder. Agents read and edit these files with their own file tools, so every read and every change shows in the conversation, and you can open or edit the same files on GitHub or in any editor.
+A file is created when there is something to put in it. At session start the agent gets `instruction.md` whole, and one line for each other file: its path, and when to read it. `memo map` prints that text.
 
-**At every session start** a hook hands the agent one fixed text: the two `MEMORY.md` files (shared and this project's) and one line for every other memory file saying when to read it. What is handed over depends only on the files, never on matching your prompt; `memo map` prints it.
-
-**Writing has mechanical limits.** At the end of each turn a hook checks the memory files that turn changed and sends the agent back to fix what fails:
-
-| Limit | Value |
-| --- | --- |
-| One `MEMORY.md` | At most 3,000 characters |
-| One entry | One line, at most 300 characters, ending in `[user date]` (you said it) or `[agent date]` (the agent concluded it, and must add `Why:` with what it saw) |
-| One sentence of an entry | At most 25 words, a CJK character counting as half; one instruction per sentence, condition first (from ASD-STE100 Simplified Technical English) |
-| A file under `notes/` | At most 8,000 characters; headings and entries only |
-| Any other memory file | At most 16,000 characters, opening with a `description` line that says when to read it (at most 160 characters) |
-| One folder | At most 12 memory files; past that, subfolders with an index |
-
-What earns an entry, where it goes and how to word it are in the [memo skill](skills/memo/SKILL.md); the source of each number is in the [usage notes](docs/spec.md).
-
-**Past sessions** are archived per project (`sessions.json` decides which projects keep the conversation text). `memo search <words> --sessions` finds the past turns that hold the words, and `memo session <id> --turn <n>` reads around one.
+What the code, a comment, the git log, or the docs can tell an agent is not recorded. A pitfall goes in a comment beside the code, or in the script or document of the process it concerns. The full rules are in [memo](skills/memo/SKILL.md).
 
 ### Hooks
 
-| When | What it does |
-| --- | --- |
-| Session start | Sync the store; hand over the two `MEMORY.md` files and the file map |
-| End of each turn | Check the memory files the turn changed, archive the session, sync when something changed; a failure is shown to you |
+| When | What it does | Host |
+| --- | --- | --- |
+| Session start | Syncs the store and hands over the text above, and `AGENTS.md` too when the host has no global instruction file | Both |
+| A subagent starts | One line: which file has the project's rules | Claude Code |
+| A memory file is read or edited | One line when it is too long or names a file that is gone; each problem once a session | Claude Code |
+| End of each turn | Archives the session and syncs. When the turn changed memory, a subagent that has not seen the conversation reviews it, and only deletes, joins, or moves text | Both; the review in Claude Code only |
 
 ### The memo command
 
 | Command | What it does |
 | --- | --- |
 | `memo map` | Print what a session start hands the agent |
-| `memo search <words> [--sessions]` | Find lines in this project's and the shared memory; with `--sessions`, past sessions too |
+| `memo search <words> [--sessions]` | Find lines in this project's memory; with `--sessions`, past sessions too |
 | `memo sessions`, `memo session <id>` | List past sessions; read part of one |
-| `memo check [--all]` | Check memory files against the limits above |
+| `memo check [--all]` | Find memory files that are too long, lack a description, or name files that are gone |
 | `memo sync` | Sync now |
-
-Sync is ordinary git: commit what changed here, rebase onto the remote, push. When two machines changed the same line it stops and names the files; resolve it with `git pull --rebase` in the store.
-
-There is one `AGENTS.md`: `~/.claude/CLAUDE.md` holds the single line `@~/.agents/sumistack-memory/AGENTS.md`, and `~/.codex/AGENTS.md` links to the same file.
 
 After installing the plugin, run this once per machine in a terminal (needs Node.js 22.13 or newer; it shows each change and asks before applying it):
 
@@ -148,14 +133,14 @@ After installing the plugin, run this once per machine in a terminal (needs Node
 node <sumistack>/bin/sumistack.mjs memo setup <your-private-repository-url>
 ```
 
-A machine upgraded from 0.21 or earlier runs it once more: it removes the memo MCP server those versions registered and changes Claude Code's permission rules to allow reading and editing the store's files. Tidy by hand with `/sumistack:memo tidy`. See the [usage notes](docs/spec.md).
+What setup changes, how sync works, and how to read and correct memory yourself: [usage notes](docs/spec.md).
 
 <br>
 
 ## Acknowledgments and license
 
-- [superpowers](https://github.com/obra/superpowers), [gstack](https://github.com/garrytan/gstack), [Waza](https://github.com/tw93/waza)
+- [superpowers](https://github.com/obra/superpowers), [gstack](https://github.com/garrytan/gstack), [Waza](https://github.com/tw93/waza), [mattpocock/skills](https://github.com/mattpocock/skills), [pstack](https://github.com/cursor/plugins/tree/main/pstack)
 - design draws on the practice of [impeccable](https://github.com/pbakaus/impeccable), [emilkowalski/skills](https://github.com/emilkowalski/skills), [interface-design](https://github.com/Dammyjay93/interface-design), [make-interfaces-feel-better](https://github.com/jakubkrehel/make-interfaces-feel-better), [the shadcn/ui skill](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn), [design.md](https://github.com/google-labs-code/design.md) and [vibedesign.tips](https://vibedesign.tips/)
-- deslop is adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky; `skills/deslop/` stays under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Some of the signs in `skills/design/references/generated.md`, and choosing fixes one by one, are adapted from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky; that part stays under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
 Released under the [MIT](LICENSE) license. The update history is in [CHANGELOG.md](CHANGELOG.md).

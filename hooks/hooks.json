@@ -1,27 +1,31 @@
 {
+  "description": "Events only Claude Code has in this form. Codex loads shared.json alone, which the plugin manifest names.",
   "hooks": {
-    "SessionStart": [
+    "PostToolUse": [
       {
-        "matcher": "startup|resume|clear|compact|fork",
+        "matcher": "Read",
         "hooks": [
-          {
-            "type": "command",
-            "statusMessage": "Syncing Sumistack memory",
-            "timeout": 60,
-            "additionalContextLimit": 10000,
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session_start.mjs\""
-          }
+          { "type": "command", "timeout": 10, "if": "Read(~/.agents/sumistack-memory/projects/**)", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/memory_file.mjs\"" }
+        ]
+      },
+      {
+        "matcher": "Edit",
+        "hooks": [
+          { "type": "command", "timeout": 10, "if": "Edit(~/.agents/sumistack-memory/projects/**)", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/memory_file.mjs\"" }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          { "type": "command", "timeout": 10, "if": "Write(~/.agents/sumistack-memory/projects/**)", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/memory_file.mjs\"" }
         ]
       }
     ],
-    "Stop": [
+    "SubagentStart": [
       {
+        "matcher": "^(?!(?:Explore|Plan|fork)$)",
         "hooks": [
-          {
-            "type": "command",
-            "timeout": 60,
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/stop.mjs\""
-          }
+          { "type": "command", "timeout": 10, "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/subagent_start.mjs\"" }
         ]
       }
     ]
