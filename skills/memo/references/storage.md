@@ -38,7 +38,7 @@ A sync commits what changed here, rebases onto the remote, and pushes; when the 
 
 ## Session Archives
 
-The archive is rewritten at the end of every turn. It always holds the token counts. It holds the conversation (both sides' text, one line per tool call, secrets masked, no tool results or thinking) only for projects that `sessions.json` allows. `dialogue` is `"*"` or a list of project names; without the file no conversation is archived.
+The archive is rewritten at the end of every turn. It always says when the session ran and how many turns it had. It holds the conversation (both sides' text, one line per tool call, secrets masked, no tool results or thinking) only for projects that `sessions.json` allows. `dialogue` is `"*"` or a list of project names; without the file no conversation is archived.
 
 ```json
 { "dialogue": "*", "except": ["work-project"] }

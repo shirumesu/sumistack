@@ -1,8 +1,8 @@
 // The session archive: one JSON file per session in the store, rewritten at the end of every
-// turn, for `memo search --sessions` and looking back. It always holds the
-// session's token usage (counts only, see usage.mjs). The conversation itself (the user's and the
-// agent's text, one line per tool call, secrets masked) is added only for projects listed in the
-// store's sessions.json, so work that must not leave the machine stays out of git.
+// turn, for `memo search --sessions` and looking back. It always says when the session ran and how
+// many turns it had. The conversation itself (the user's and the agent's text, one line per tool
+// call, secrets masked) is added only for projects listed in the store's sessions.json, so work
+// that must not leave the machine stays out of git.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -45,15 +45,15 @@ const sessionFile = (dir, project, started, session) =>
 // Builds and writes one session's file; returns its path when the content changed, else null.
 // The project is the one the session started in, read from the transcript; `cwd` is the fallback.
 export function archive({ session, transcript, cwd, dir = storeDir() }) {
-  const { agent, cwd: startedIn, turns, usage } = readTranscript(transcript, session);
+  const { agent, cwd: startedIn, turns } = readTranscript(transcript, session);
   const started = turns[0]?.at;
   if (!started) return null;
   const project = resolveProject(startedIn || cwd).projectId;
   const dialogue = sharesDialogue(project, dir);
   const count = role => turns.filter(turn => turn.role === role).length;
   const record = {
-    v: 3, session, project, agent, host: os.hostname(), started, updated: turns.at(-1).at, dialogue,
-    counts: { user: count("user"), assistant: count("assistant"), tool: count("tool") }, usage,
+    v: 4, session, project, agent, host: os.hostname(), started, updated: turns.at(-1).at, dialogue,
+    counts: { user: count("user"), assistant: count("assistant"), tool: count("tool") },
     ...(dialogue ? { cwd: startedIn, turns: turns.map(turn => ({ ...turn, text: redact(turn.text) })) } : {}),
   };
   const file = sessionFile(dir, project, started, session);
