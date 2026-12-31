@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { INSTRUCTION, LIMITS, TODO, memoryFiles, parse, projectDir, readingList } from "./files.mjs";
+import { INSTRUCTION, LIMITS, TODO, allFiles, descriptionOf, memoryFiles, projectDir, readingList } from "./files.mjs";
 import { hasKey } from "./secrets.mjs";
 import { storeDir } from "./store.mjs";
 
@@ -12,6 +12,12 @@ import { storeDir } from "./store.mjs";
 function ignored(checkout, rel) {
   try { execFileSync("git", ["-C", checkout, "check-ignore", "-q", rel], { stdio: "ignore", timeout: 2000 }); return true; }
   catch (error) { if (error.status === 1 || error.status === 128) return false; throw error; }
+}
+
+// A link target with a stray "%" is no URL escape; it means itself.
+function decoded(target) {
+  try { return decodeURI(target); }
+  catch (error) { if (error instanceof URIError) return target; throw error; }
 }
 
 // Paths the text names that do not exist: relative Markdown links, paths into the store, and
@@ -22,9 +28,10 @@ function ignored(checkout, rel) {
 function staleReferences(text, file, root, checkout, store = storeDir()) {
   const prose = text.replace(/^(```|~~~)[\s\S]*?^\1/gmu, "");
   const stale = new Set();
-  for (const [, target] of prose.matchAll(/\]\(<?([^)\s>#]+)(?:#[^)]*)?>?\)/gu)) {
+  // A link shown as code is an example, not a link.
+  for (const [, target] of prose.replace(/`[^`\n]*`/gu, "").matchAll(/\]\(<?([^)\s>#]+)(?:#[^)]*)?>?\)/gu)) {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/|~)/iu.test(target)) continue;
-    if (!fs.existsSync(path.resolve(path.dirname(file), decodeURI(target)))) stale.add(target);
+    if (!fs.existsSync(path.resolve(path.dirname(file), decoded(target)))) stale.add(target);
   }
   for (const [, code] of prose.matchAll(/`([^`\n]+)`/gu)) {
     const target = code.replace(/(?::\d+)+$/u, "").replace(/\/$/u, "");
@@ -49,7 +56,7 @@ export function fileProblems(root, rel, checkout, store = storeDir()) {
   if (text.length > limit) {
     problems.push(`it has ${text.length} characters (limit ${limit}); ${rel === INSTRUCTION ? "delete what most tasks here do not need, or move it to a file under memory/" : "delete what no longer helps, then split the rest by topic"}`);
   }
-  const { description } = parse(text);
+  const description = descriptionOf(text);
   if (description?.length > LIMITS.description) problems.push(`its description has ${description.length} characters (limit ${LIMITS.description})`);
   const stale = staleReferences(text, file, root, checkout, store);
   if (stale.length) problems.push(`it names ${stale.join(", ")}, which no longer exist${stale.length === 1 ? "s" : ""}; correct or delete that line`);
@@ -63,11 +70,19 @@ export function check(projectId, checkout, dir = storeDir()) {
     const problems = fileProblems(root, rel, checkout, dir);
     const text = fs.readFileSync(path.join(root, rel), "utf8");
     if (hasKey(text)) problems.push("it holds what looks like a key or token; remove it");
-    if (rel !== INSTRUCTION && rel !== TODO && parse(text).description === null) {
+    if (rel !== INSTRUCTION && rel !== TODO && descriptionOf(text) === null) {
       problems.push("it needs frontmatter with `description: <when to read this file>`");
     }
     return problems.map(problem => `projects/${projectId}/${rel}: ${problem}`);
   });
+  // A session is shown Markdown files, and of a folder with an index only the index: any other file is
+  // found only through one that names it.
+  const shown = new Set(memoryFiles(root, { indexed: true }));
+  const texts = memoryFiles(root).map(rel => [rel, fs.readFileSync(path.join(root, rel), "utf8")]);
+  for (const rel of allFiles(root).filter(item => !shown.has(item))) {
+    const name = path.posix.basename(rel).replace(/\.[^.]+$/u, "");
+    if (!texts.some(([other, text]) => other !== rel && text.includes(name))) lines.push(`projects/${projectId}/${rel}: no session will find it; name it in the file that leads to it`);
+  }
   const length = readingList(projectId, dir).join("\n").length;
   if (length > LIMITS.list) lines.push(`projects/${projectId}/: the reading list every session starts with has ${length} characters (limit ${LIMITS.list}); merge files, or put related ones in a folder with an index file named after it`);
   return lines;

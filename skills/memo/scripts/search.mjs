@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { sessionFiles } from "./archive.mjs";
-import { memoryFiles, parse, projectDir } from "./files.mjs";
+import { descriptionOf, memoryFiles, projectDir } from "./files.mjs";
 import { storeDir } from "./store.mjs";
 
 const DEFAULT_LINES = 20;
@@ -34,11 +34,11 @@ export function searchMemory(projectId, query, limit = DEFAULT_LINES, dir = stor
   const found = [];
   for (const rel of memoryFiles(root)) {
     const text = fs.readFileSync(path.join(root, rel), "utf8");
-    const { description } = parse(text);
+    const description = descriptionOf(text);
     const header = hits(fold(`${rel} ${description || ""}`), words);
     if (header) found.push({ score: header, file: rel, line: 0, text: description || "(no description)" });
     text.split(/\r?\n/u).forEach((line, index) => {
-      if (/^(description\s*:|#|---)/u.test(line) || !line.trim()) return;
+      if (/^(?:description\s*:|---)/iu.test(line) || !line.trim()) return;
       const score = hits(fold(line), words);
       if (score) found.push({ score, file: rel, line: index + 1, text: line.trim() });
     });

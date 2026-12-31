@@ -11,8 +11,9 @@ const HELP = `Usage: memo <command>   (the same as sumistack memo <command>)
       [--limit <n>]         At most n results (default 20 lines, 10 turns; never more than 50).
   sessions [--limit <n>]    This project's archived sessions, newest first.
   session <id> [--turn <n>] Part of one session: the turns around n, or its first turns.
-  check [--all]             Files that are too long, lack a description, hold a key, or name files
-                            that are gone, in this project or in every one. Exits 1 when it finds any.
+  check [--all]             Files that are too long, lack a description, hold a key, name files that
+                            are gone, or that no session will find, in this project or in every one.
+                            Exits 1 when it finds any.
   review <commit> <file...> The brief and the diff for the reviewer of a memory change.
   sync                      Sync the store with its remote now.
   setup [<repository-url>] [--yes]

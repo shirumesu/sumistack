@@ -9,6 +9,9 @@ function unreviewed(entries) {
   return edits.length ? { base: edits[0].base, files: [...new Set(edits.map(edit => edit.file))] } : null;
 }
 
+// A file name as one word of a shell command.
+const word = file => /^[\p{L}\p{N}._/-]+$/u.test(file) ? file : `'${file.replaceAll("'", "'\\''")}'`;
+
 // While these run the task is not over: they wake the agent again, and it may still write memory.
 const WAITING = ["subagent", "workflow", "teammate"];
 
@@ -39,5 +42,5 @@ await hook("Stop", async (input, warnings) => {
   add("reviewed", edits.base);
   const changed = git(["diff", "--name-only", "-z", edits.base, "HEAD", "--", ...edits.files]).split("\0").filter(Boolean);
   if (!changed.length) return {};
-  return additionalContext("Stop", `This task changed project memory. Start one background subagent (model: sonnet) with exactly this prompt and nothing from this conversation: "Run \`memo review ${edits.base.slice(0, 12)} ${changed.join(" ")}\` and do what it prints." When it is done, give its result in one line.`);
+  return additionalContext("Stop", `This task changed project memory. Start one background subagent (model: sonnet) with exactly this prompt and nothing from this conversation: "Run \`memo review ${edits.base.slice(0, 12)} ${changed.map(word).join(" ")}\` and do what it prints." When it is done, give its result in one line.`);
 });
