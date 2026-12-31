@@ -37,7 +37,7 @@ Take the first place that fits:
 
 A pitfall ends at step 5. If neither a comment nor the process has room for it, do not record it. A rule goes in `~/.agents/sumistack-memory/AGENTS.md`, which every project gets, only when the user says it holds for all of them.
 
-What reaches 6 or 7 is what nothing else can tell: a rule the user set for this project, a decision whose reason is nowhere in the code or its history, the environment the project depends on (the servers it runs on, what the internal network allows), where something outside the repository is found. The setup of one person's computer is not that. Neither are progress, finished work, general knowledge, or an overview of the code. Never store secrets.
+What reaches 6 or 7 is what nothing else can tell: a rule the user set for this project, a decision whose reason is nowhere in the code or its history, the environment the project depends on (the servers it runs on, what the internal network allows), where something outside the repository is found. The setup of one person's computer is not that. Neither are progress, finished work, general knowledge, or an overview of the code. What holds only until something happens, such as a wait for a patch or a change to make on a server, goes in `TODO.md` and is deleted when it has happened. Never store secrets.
 
 ## Writing It
 
