@@ -106,7 +106,7 @@ Memory is plain Markdown in a private git repository of your own, cloned to `~/.
 
 A file is created when there is something to put in it. At session start the agent gets `instruction.md` whole, and one line for each other file: its path, and when to read it. `memo map` prints that text.
 
-What the code, a comment, the git log, or the docs can tell an agent is not recorded. A pitfall goes in a comment beside the code, or in the script or document of the process it concerns. The full rules are in [memo](skills/memo/SKILL.md).
+What the code, a comment, the git log, or the docs can tell an agent is not recorded. Neither are pitfalls: every session would carry them, few would use them, and the one that meets a pitfall usually gets past it. The full rules are in [memo](skills/memo/SKILL.md).
 
 ### Hooks
 

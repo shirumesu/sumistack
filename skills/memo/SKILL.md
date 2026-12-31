@@ -24,9 +24,11 @@ At its start a session gets `instruction.md` and one line for each other file: i
 
 ## Does It Belong Here?
 
+Everything about to be recorded passes a gate first: how many sessions will carry it, and how many will use it? What half of the sessions here or all of them carry, and one in ten uses, stays out. Let that one fail, and keep the others clear: a small context matters more than a saved detour. When only the way there fails, with a wrong command or a second try, and the task still succeeds in the end, record nothing at all, in any file. That is why pitfalls are not recorded. A note under `memory/` costs the other sessions one line, so it may serve fewer of them, but only where they would otherwise end with a wrong result.
+
 Take the first place that fits:
 
-1. **Nowhere.** It is recent or narrow and unlikely to come back.
+1. **Nowhere.** It fails the gate, or is unlikely to come back.
 2. **The code.** A better name, type, or structure says it, or makes the mistake impossible.
 3. **A comment** beside the code it concerns. For a workaround, give the version it applies to and when it can go.
 4. **A lint rule**, when all three hold: a tool the project already runs has the rule, it almost never misfires, and the same mistake has come back. Ask the user first. Do not write rules of your own.
@@ -35,7 +37,7 @@ Take the first place that fits:
 7. **`memory/<topic>.md`**, short, when only some tasks need it, or `ARCHITECTURE.md` when it is about the arrangement of the whole.
 8. **A project skill**, when the same procedure keeps coming back and needs judgment. Propose it, and write it only when the user agrees.
 
-A pitfall ends at step 5. If neither a comment nor the process has room for it, do not record it. A rule goes in `~/.agents/sumistack-memory/AGENTS.md`, which every project gets, only when the user says it holds for all of them.
+A rule goes in `~/.agents/sumistack-memory/AGENTS.md`, which every project gets, only when the user says it holds for all of them.
 
 What reaches 6 or 7 is what nothing else can tell: a rule the user set for this project, a decision whose reason is nowhere in the code or its history, the environment the project depends on (the servers it runs on, what the internal network allows), where something outside the repository is found. The setup of one person's computer is not that. Neither are progress, finished work, general knowledge, or an overview of the code. What holds only until something happens, such as a wait for a patch or a change to make on a server, goes in `TODO.md` and is deleted when it has happened. Never store secrets.
 

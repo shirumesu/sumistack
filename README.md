@@ -106,7 +106,7 @@ git clone https://github.com/shirumesu/sumistack.git <skills-dir>/sumistack
 
 文件用到才建。会话开始时，Agent 拿到整份 `instruction.md`，其余文件每个只有一行：路径，加上什么时候该读它。`memo map` 打印的就是这段内容。
 
-代码、注释、git log 或文档能告诉 Agent 的，不记。踩过的坑写在代码旁边的注释里，或者写进它所属的脚本和流程文档。完整的取舍在 [memo](skills/memo/SKILL.md) 里。
+代码、注释、git log 或文档能告诉 Agent 的，不记。踩过的坑也不记：每个会话都要带着它，用上的却没几个，而且碰上的那个多半自己能走过去。完整的取舍在 [memo](skills/memo/SKILL.md) 里。
 
 ### Hooks
 
