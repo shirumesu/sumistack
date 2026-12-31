@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "sumistack",
   "displayName": "Sumistack",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "Engineering skills and project memory that keep a session's context down to what the task needs: talking a design decision through, product UI built as one system, root-cause debugging and independent review, explanations from everyday words to research depth, text for other people, writing skills, and Markdown memory kept outside the repository and synced through git.",
   "author": {
     "name": "shirumesu",
