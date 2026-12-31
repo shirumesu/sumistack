@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- KIT: keep it as it is; there is no need to read it. What it offers is listed at LESSON, below. -->
+<style>
+:root {
+  color-scheme: light dark;
+  /* The page itself is neutral, so that color is free to mean something in the subject. */
+  --page: light-dark(oklch(99% .003 90), oklch(18% .004 90));
+  --raised: light-dark(oklch(100% 0 0), oklch(23% .004 90));
+  --ink: light-dark(oklch(24% .005 90), oklch(93% .004 90));
+  --quiet: light-dark(oklch(48% .005 90), oklch(74% .004 90));
+  --line: color-mix(in oklab, var(--ink) 14%, transparent);
+  --boundary: light-dark(oklch(62% .005 90), oklch(58% .005 90));
+  --fill: color-mix(in oklab, var(--ink) 7%, transparent);
+  --hover: color-mix(in oklab, var(--ink) 14%, transparent);
+  --press: color-mix(in oklab, var(--ink) 22%, transparent);
+  --one: light-dark(oklch(56% .16 255), oklch(70% .14 255));
+  --two: light-dark(oklch(62% .16 50), oklch(74% .14 60));
+  --one-ink: light-dark(oklch(44% .16 255), oklch(82% .1 255));
+  --two-ink: light-dark(oklch(46% .12 50), oklch(84% .1 65));
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px;
+  --control: 36px;
+  --cell: 32px;
+  --radius: 8px;
+  --radius-small: 4px;
+  --text: 400 16px/26px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --label: 400 14px/20px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --caption: 400 13px/18px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --title: 600 18px/26px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --heading: 600 26px/36px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --code: 400 14px/24px ui-monospace, Menlo, Consolas, monospace;
+  --move: 250ms cubic-bezier(.2, 0, 0, 1);
+  --state: 150ms cubic-bezier(.2, 0, 0, 1);
+}
+@media (pointer: coarse) { :root { --control: 44px; } }
+@media (prefers-reduced-motion: reduce) { :root { --move: 0s; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: var(--text); }
+main { max-width: 760px; margin: 0 auto; padding: var(--s8) var(--s4) var(--s12); }
+h1 { font: var(--heading); margin: 0 0 var(--s2); text-wrap: balance; }
+h2 { font: var(--title); margin: 0 0 var(--s1); }
+p { margin: 0 0 var(--s4); max-width: 42em; text-wrap: pretty; }
+section { margin-top: var(--s12); }
+section > div + div, section > .pair + div { margin-top: var(--s4); }
+small, .cap { font: var(--caption); color: var(--quiet); }
+b { font-weight: 600; }
+.say { min-height: 26px; margin: var(--s3) 0 0; }
+.one { color: var(--one-ink); } .two { color: var(--two-ink); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6); }
+@media (max-width: 600px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.controls { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); align-items: center; font: var(--label); }
+.controls label, .choices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+output { font-variant-numeric: tabular-nums; min-width: 1.5em; }
+
+button {
+  font: var(--label); color: var(--ink); min-height: var(--control); min-width: var(--control); padding: 0 var(--s3);
+  border: 0; border-radius: var(--radius); background: var(--fill); cursor: pointer; touch-action: manipulation;
+  transition: background var(--state), color var(--state), opacity var(--state);
+}
+@media (hover: hover) { button:hover { background: var(--hover); } }
+button:active { background: var(--press); }
+button[aria-pressed=true] { background: var(--ink); color: var(--page); }
+button[aria-disabled=true] { opacity: .4; cursor: default; background: var(--fill); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+select { font: var(--label); color: var(--ink); min-height: var(--control); padding: 0 var(--s2); border: 1px solid var(--boundary); border-radius: var(--radius); background: var(--raised); }
+input[type=range] { accent-color: var(--ink); height: var(--control); margin: 0; min-width: 120px; }
+input[type=checkbox] { accent-color: var(--ink); width: 18px; height: 18px; margin: 0; }
+
+.dock { position: sticky; bottom: 0; z-index: 1; background: var(--page); border-top: 1px solid var(--line); padding: var(--s2) var(--s4) max(var(--s2), env(safe-area-inset-bottom)); }
+.player { max-width: 728px; margin: 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--s3); align-items: center; font: var(--label); }
+.player > div { display: flex; gap: var(--s1); }
+.player button { padding: 0; display: grid; place-items: center; }
+.player svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.player input { width: 100%; min-width: 0; }
+.player p { grid-column: 1 / -1; margin: 0; max-width: none; min-height: 20px; font: var(--label); }
+
+.grid { border-collapse: separate; --gap: 3px; border-spacing: var(--gap); margin: 0 calc(-1 * var(--gap)); font: var(--label); font-variant-numeric: tabular-nums; }
+.grid th { font: var(--caption); color: var(--quiet); padding: 0 var(--s1); text-align: center; }
+.grid th[scope=row] { text-align: left; padding-right: var(--s2); white-space: nowrap; }
+.grid td { padding: 0; }
+.grid .cell {
+  display: grid; place-items: center; width: 100%; min-width: var(--cell); height: var(--cell); min-height: 0; padding: 0 var(--s1); border-radius: var(--radius-small);
+  background: color-mix(in oklab, var(--hue, var(--ink)) calc(var(--tint, 0) * 60%), transparent); box-shadow: inset 0 0 0 1px var(--line);
+  transition: background var(--state), opacity var(--state), box-shadow var(--state);
+}
+.grid button.cell { box-shadow: inset 0 0 0 1px var(--boundary); }
+@media (hover: hover) { .grid button.cell:hover { box-shadow: inset 0 0 0 2px var(--boundary); } }
+.grid.small { --cell: 14px; --gap: 1px; } .grid.small .cell { border-radius: 2px; padding: 0; font-size: 0; }
+.grid .now, .grid button.now { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 600; }
+.faint { opacity: .4; }
+.scroll { overflow-x: auto; padding: 1px; }
+
+.working { display: flex; flex-wrap: wrap; align-items: start; gap: var(--s2) var(--s3); font-variant-numeric: tabular-nums; }
+.working > span { display: grid; justify-items: center; font: var(--title); }
+.working small { max-width: 9em; text-align: center; }
+
+.code { font: var(--code); margin: 0; overflow-x: auto; tab-size: 4; }
+.code span { display: block; padding: 0 var(--s2); min-width: max-content; border-left: 2px solid transparent; color: var(--quiet); transition: color var(--state), background var(--state); }
+.code .now { border-color: var(--ink); background: var(--fill); color: var(--ink); }
+
+svg.figure { display: block; width: 100%; overflow: visible; font: var(--caption); fill: var(--ink); }
+.figure .edge { stroke: var(--hue, var(--quiet)); stroke-width: 1.5; fill: none; }
+.figure .head { fill: var(--hue, var(--quiet)); }
+.figure .soft { stroke: var(--line); stroke-width: 1; }
+.figure .label { fill: var(--quiet); }
+.figure .halo { paint-order: stroke; stroke: var(--page); stroke-width: 5px; stroke-linejoin: round; }
+.figure .node { transition: transform var(--move), opacity var(--state); }
+.figure .node rect { fill: color-mix(in oklab, var(--hue, var(--ink)) 16%, var(--page)); stroke: var(--hue, var(--boundary)); }
+.figure .node.now rect { stroke: var(--ink); stroke-width: 2; }
+.figure .node text { font: var(--label); }
+.figure .node .note { font: var(--caption); fill: var(--quiet); paint-order: stroke; stroke: var(--page); stroke-width: 4px; stroke-linejoin: round; }
+@starting-style { .figure .node { opacity: 0; } }
+.figure .curve { fill: none; stroke: var(--hue, var(--ink)); stroke-width: 2; stroke-linejoin: round; }
+.figure .dot { fill: var(--hue, var(--ink)); stroke: var(--page); stroke-width: 2; }
+.broken { margin: 0; padding: var(--s4); background: var(--two); color: #000; font: var(--code); white-space: pre-wrap; }
+</style>
+<script>
+const WORDS = {
+  zh: { first: '回到开头', back: '后退', play: '播放', pause: '暂停', next: '前进', place: '进度' },
+  en: { first: 'Back to the start', back: 'Back', play: 'Play', pause: 'Pause', next: 'Forward', place: 'Position' },
+};
+const word = WORDS[document.documentElement.lang.slice(0, 2)] ?? WORDS.en;
+// A mistake in the lesson has to be seen, not leave half a page.
+addEventListener('error', event => document.body.prepend(el('pre', { class: 'broken' }, `${event.message} (line ${event.lineno})`)));
+
+const byId = id => document.getElementById(id) ?? (() => { throw new Error(`No element has the id "${id}".`); })();
+const SVG_TAGS = new Set(['svg', 'g', 'path', 'line', 'rect', 'circle', 'polyline', 'polygon', 'text']);
+function el(tag, props = {}, ...children) {
+  const node = SVG_TAGS.has(tag) ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  for (const [name, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (name.startsWith('on')) node[name] = value; else node.setAttribute(name, value === true ? '' : value);
+  }
+  node.append(...children.flat(Infinity).filter(child => child !== undefined && child !== null && child !== false));
+  return node;
+}
+
+// Puts `next` into an element by changing what is there, so that focus stays, and a node with the
+// same `data-key` glides to its new place instead of being replaced.
+const keyOf = (node, index) => node.dataset?.key ?? index;
+function paint(target, ...next) {
+  const parent = typeof target === 'string' ? byId(target) : target;
+  const nodes = next.flat(Infinity).filter(item => item !== undefined && item !== null && item !== false).map(item => item instanceof Node ? item : document.createTextNode(item));
+  const old = new Map([...parent.childNodes].map((node, index) => [keyOf(node, index), node]));
+  nodes.forEach((node, index) => {
+    const same = old.get(keyOf(node, index));
+    old.delete(keyOf(node, index));
+    let use = node;
+    if (same?.nodeName === node.nodeName) {
+      use = same;
+      if (node.nodeType === Node.TEXT_NODE) { if (same.data !== node.data) same.data = node.data; } else {
+        for (const { name } of [...same.attributes]) if (!node.hasAttribute(name)) same.removeAttribute(name);
+        for (const { name, value } of node.attributes) if (same.getAttribute(name) !== value) same.setAttribute(name, value);
+        same.onclick = node.onclick;
+        paint(same, ...node.childNodes);
+      }
+    }
+    if (parent.childNodes[index] !== use) parent.insertBefore(use, parent.childNodes[index] ?? null);
+  });
+  while (parent.childNodes.length > nodes.length) parent.lastChild.remove();
+}
+
+let state = null, redraw = null;
+const players = [];
+const set = changes => { Object.assign(state, changes); redraw(); };
+function lesson(initial, draw) {
+  state = { ...initial };
+  const controls = [...document.querySelectorAll('[data-set]')];
+  for (const control of controls) {
+    const name = control.dataset.set;
+    if (!(name in state)) throw new Error(`data-set="${name}" is not in the lesson's state.`);
+    if (control.matches('button')) control.onclick = () => set({ [name]: control.value });
+    else control.oninput = () => set({ [name]: control.type === 'range' ? Number(control.value) : control.type === 'checkbox' ? control.checked : control.value });
+  }
+  redraw = () => {
+    for (const player of players) player.clamp();
+    for (const control of controls) {
+      const value = state[control.dataset.set];
+      if (control.matches('button')) control.setAttribute('aria-pressed', String(control.value === String(value)));
+      else if (control.type === 'checkbox') control.checked = value; else control.value = value;
+    }
+    for (const place of document.querySelectorAll('[data-show]')) place.textContent = state[place.dataset.show];
+    draw(state);
+    for (const player of players) player.show();
+  };
+  let width = 0;
+  new ResizeObserver(([{ contentRect }]) => { if (contentRect.width !== width) { width = contentRect.width; requestAnimationFrame(redraw); } }).observe(document.querySelector('main'));
+}
+
+const ICONS = { first: 'M4 3v10M12 3 7 8l5 5', back: 'M10 3 5 8l5 5', next: 'm6 3 5 5-5 5', play: 'M5 3v10l8-5z', pause: 'M5 3v10M11 3v10' };
+function player(id, { key, last, label = () => '', every = 1000, seconds = null }) {
+  const end = () => seconds ? 1 : typeof last === 'function' ? last(state) : last;
+  let timer = null;
+  const stop = () => { clearInterval(timer); cancelAnimationFrame(timer); timer = null; };
+  const go = to => { stop(); set({ [key]: Math.max(0, Math.min(end(), to)) }); };
+  const press = name => {
+    if (name === 'first') return go(0);
+    if (name === 'back' || name === 'next') return go(state[key] + (name === 'next' ? 1 : -1) * (seconds ? .02 : 1));
+    if (timer !== null) { stop(); return redraw(); }
+    if (state[key] >= end()) state[key] = 0;
+    if (seconds) {
+      let before = performance.now();
+      const frame = now => {
+        state[key] = Math.min(1, state[key] + (now - before) / 1000 / seconds); before = now;
+        timer = state[key] < 1 ? requestAnimationFrame(frame) : null; redraw();
+      };
+      timer = requestAnimationFrame(frame); redraw();
+    } else {
+      const tick = () => { state[key] += 1; if (state[key] >= end()) stop(); redraw(); };
+      timer = setInterval(tick, every); tick();
+    }
+  };
+  const button = name => el('button', { type: 'button', 'aria-label': word[name], title: word[name], onclick: () => { if (button_[name].getAttribute('aria-disabled') !== 'true') press(name); } }, el('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, el('path', { d: ICONS[name] })));
+  const button_ = {};
+  for (const name of ['first', 'back', 'play', 'next']) button_[name] = button(name);
+  const range = el('input', { type: 'range', min: 0, step: seconds ? .001 : 1, 'aria-label': word.place });
+  range.oninput = () => go(Number(range.value));
+  const count = el('span', { class: 'cap' }), text = el('p');
+  byId(id).classList.add('player');
+  byId(id).append(el('div', {}, ...Object.values(button_)), range, count, text);
+  players.push({
+    clamp: () => { state[key] = Math.min(state[key], end()); },
+    show: () => {
+      const at = state[key], playing = timer !== null;
+      range.max = end(); range.value = at; range.setAttribute('aria-valuetext', label(at) || String(at));
+      count.textContent = seconds ? `${(at * seconds).toFixed(1)} s` : `${at} / ${end()}`;
+      text.setAttribute('aria-live', playing ? 'off' : 'polite'); text.textContent = label(at);
+      const name = playing ? 'pause' : 'play';
+      button_.play.setAttribute('aria-label', word[name]); button_.play.title = word[name];
+      button_.play.querySelector('path').setAttribute('d', ICONS[name]);
+      for (const side of ['first', 'back']) button_[side].setAttribute('aria-disabled', String(at <= 0));
+      button_.next.setAttribute('aria-disabled', String(at >= end()));
+    },
+  });
+  if (players.length === 1) addEventListener('keydown', event => {
+    if (event.target.closest('input, select, textarea') || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === 'ArrowRight') press('next'); else if (event.key === 'ArrowLeft') press('back');
+  });
+}
+
+const hue = name => name ? `--hue: var(--${name});` : '';
+const classes = (...names) => names.filter(Boolean).join(' ') || undefined;
+
+function grid(id, rows, { heads = null, names = null, small = false } = {}) {
+  byId(id).classList.add('scroll');
+  paint(id, el('table', { class: classes('grid', small && 'small') },
+    el('tbody', {},
+      heads && el('tr', {}, names && el('th'), heads.map(head => el('th', { scope: 'col' }, head))),
+      rows.map((row, index) => el('tr', { 'data-key': names ? names[index] : undefined }, names && el('th', { scope: 'row' }, names[index]), row.map(cell => {
+        const { v, hue: color, tint = color ? .4 : 0, now, faint, pick, label } = cell !== null && typeof cell === 'object' ? cell : { v: cell };
+        const look = { class: classes('cell', now && 'now', faint && 'faint'), style: `${hue(color)}--tint: ${tint}`, 'aria-label': label };
+        return el('td', {}, pick ? el('button', { type: 'button', ...look, onclick: pick }, v ?? '') : el('div', look, v ?? ''));
+      }))))));
+  // On a narrow screen the row scrolls by itself, so that the present step stays in view.
+  const box = byId(id), here = box.querySelector('.now');
+  if (here) box.scrollLeft += Math.max(0, here.getBoundingClientRect().right - box.getBoundingClientRect().right + 40) + Math.min(0, here.getBoundingClientRect().left - box.getBoundingClientRect().left - 40);
+}
+
+function working(id, title, terms) {
+  paint(id, el('div', { class: 'cap' }, title), el('div', { class: 'working' }, terms.map(term =>
+    typeof term === 'object' ? el('span', { class: term.hue }, String(term.v), el('small', {}, term.is)) : el('span', {}, term))));
+}
+
+function code(id, text, now = []) {
+  paint(id, el('pre', { class: 'code' }, text.replace(/^\n|\s+$/g, '').split('\n').map((line, index) =>
+    el('span', { class: now.includes(index + 1) ? 'now' : undefined, 'aria-current': now.includes(index + 1) ? 'step' : undefined }, line || ' '))));
+}
+
+function guess(id, { key, ask, options, answer, because }) {
+  // A pick answers this question only; the next one starts open.
+  const picked = state[key]?.ask === ask ? state[key].pick : null;
+  paint(id, el('div', { class: 'choices', role: 'group', 'aria-label': ask }, el('span', {}, ask), options.map(option =>
+    el('button', { type: 'button', 'aria-pressed': String(picked === option), onclick: () => set({ [key]: { ask, pick: option } }) }, option))),
+  el('p', { class: 'say', 'aria-live': 'polite' }, options.includes(picked) ? because(picked, picked === answer) : ''));
+}
+
+// Figures are drawn at the width they have, so their text keeps its size; they are drawn again when that changes.
+const figure = (id, height, label, ...parts) => paint(id, el('svg', { class: 'figure', height, role: 'img', 'aria-label': label }, parts));
+const measure = (() => { const pen = document.createElement('canvas').getContext('2d'); return text => { pen.font = '14px system-ui'; return pen.measureText(text).width; }; })();
+function arrow([x1, y1], [x2, y2], { hue: color, faint, text, key } = {}) {
+  const length = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / length, uy = (y2 - y1) / length;
+  const at = (along, across) => `${(x2 - ux * along - uy * across).toFixed(1)},${(y2 - uy * along + ux * across).toFixed(1)}`;
+  return el('g', { class: classes(faint && 'faint'), style: hue(color) || undefined, 'data-key': key },
+    el('path', { class: 'edge', d: `M${x1},${y1} L${at(6, 0)}` }), el('polygon', { class: 'head', points: `${at(0, 0)} ${at(8, 4)} ${at(8, -4)}` }),
+    // Above a flat arrow, beside a steep one.
+    text && el('text', Math.abs(uy) > .7 ? { class: 'halo', x: (x1 + x2) / 2 + 8, y: (y1 + y2) / 2 + 4 } : { class: 'halo', x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 7, 'text-anchor': 'middle' }, text));
+}
+
+function lanes(id, { who, messages }) {
+  const width = byId(id).clientWidth, x = who.map((_, index) => (index + .5) * width / who.length), row = 38, height = 34 + row * Math.max(1, messages.length);
+  figure(id, height, messages.map(({ from, to, text }) => `${from} → ${to}: ${text}`).join('; '),
+    who.map((name, index) => el('g', {}, el('path', { class: 'soft', d: `M${x[index]},24 V${height}` }), el('text', { x: x[index], y: 14, 'text-anchor': 'middle' }, name))),
+    messages.map(({ from, to, text, ...look }, index) => {
+      const a = x[who.indexOf(from)], b = x[who.indexOf(to)], y = 34 + row * index + 24;
+      if (a === undefined || b === undefined) throw new Error(`lanes: "${from}" or "${to}" is not in who.`);
+      return a === b ? el('g', { style: hue(look.hue) || undefined }, el('circle', { class: 'head', cx: a, cy: y - 4, r: 4 }), el('text', { class: 'halo', x: a, y: y - 14, 'text-anchor': 'middle' }, text)) : arrow([a, y], [b, y], { ...look, text });
+    }));
+}
+
+function graph(id, { nodes, edges = [], label = '', column = 160, row = 64 }) {
+  const columns = Math.max(...nodes.map(({ at }) => at[0])) + 1, wide = Math.min(column, byId(id).clientWidth / columns), rows = Math.max(...nodes.map(({ at }) => at[1])) + 1;
+  const boxes = new Map(nodes.map(node => [node.id, { x: (node.at[0] + .5) * wide, y: (node.at[1] + .5) * row, w: Math.max(40, measure(node.text ?? node.id) + 24) / 2, h: 16 }]));
+  // From the border of one box to the border of the other, not from center to center.
+  const border = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = Math.min(dx ? (a.w + 3) / Math.abs(dx) : Infinity, dy ? (a.h + 3) / Math.abs(dy) : Infinity); return [a.x + dx * t, a.y + dy * t]; };
+  figure(id, rows * row, label || nodes.map(node => node.text ?? node.id).join(', '),
+    el('g', {}, edges.map(({ from, to, ...look }) => {
+      const a = boxes.get(from), b = boxes.get(to);
+      if (!a || !b) throw new Error(`graph: "${from}" or "${to}" is not a node.`);
+      return arrow(border(a, b), border(b, a), look);
+    })),
+    // Always in the same order in the document: a node that changes places keeps its element and slides.
+    el('g', {}, [...nodes].sort((a, b) => a.id < b.id ? -1 : 1).map(node => {
+      const { x, y, w, h } = boxes.get(node.id);
+      return el('g', { class: classes('node', node.now && 'now', node.faint && 'faint'), 'data-key': node.id, style: `${hue(node.hue)}transform: translate(${x.toFixed(1)}px, ${y}px)` },
+        el('rect', { x: -w, y: -h, width: w * 2, height: h * 2, rx: 8 }), el('text', { y: 5, 'text-anchor': 'middle' }, node.text ?? node.id),
+        node.note && el('text', { class: 'note', y: h + 16, 'text-anchor': 'middle' }, node.note));
+    })));
+}
+
+function ticks(low, high) {
+  const rough = (high - low || 1) / 5, size = 10 ** Math.floor(Math.log10(rough)), step = size * [1, 2, 5, 10].find(factor => factor * size >= rough);
+  return Array.from({ length: Math.floor((high - Math.ceil(low / step) * step) / step + 1e-9) + 1 }, (_, index) => Number(((Math.ceil(low / step) + index) * step).toPrecision(12)));
+}
+function plot(id, { lines, x: xName, y: yName, at = null, pick = null, height = 220 }) {
+  const width = byId(id).clientWidth, points = lines.flatMap(line => line.points), xs = points.map(point => point[0]), ys = points.map(point => point[1]);
+  const left = 36, right = width - 16 - Math.max(...lines.map(line => measure(line.name))), top = 28, bottom = height - 40;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(...ys, y0 + 1);
+  const px = x => left + (x - x0) / (x1 - x0 || 1) * (right - left), py = y => bottom - (y - y0) / (y1 - y0) * (bottom - top);
+  const ends = lines.map((line, index) => ({ index, y: py(line.points.at(-1)[1]) })).sort((a, b) => a.y - b.y);
+  ends.forEach((end, index) => { if (index) end.y = Math.max(end.y, ends[index - 1].y + 18); });
+  figure(id, height, `${yName} / ${xName}: ${lines.map(line => `${line.name} ${line.points.map(point => point.join(': ')).join(', ')}`).join('; ')}`,
+    ticks(y0, y1).map(y => el('g', {}, el('path', { class: 'soft', d: `M${left},${py(y)} H${right}` }), el('text', { class: 'label', x: left - 8, y: py(y) + 4, 'text-anchor': 'end' }, y))),
+    ticks(x0, x1).map(x => el('text', { class: 'label', x: px(x), y: bottom + 18, 'text-anchor': 'middle' }, x)),
+    el('text', { class: 'label', x: left, y: 12 }, yName), el('text', { class: 'label', x: right, y: height - 4, 'text-anchor': 'end' }, xName),
+    at !== null && el('path', { class: 'edge', 'stroke-dasharray': '3 3', d: `M${px(at)},${top} V${bottom}` }),
+    lines.map(line => el('g', { style: hue(line.hue) || undefined }, el('polyline', { class: 'curve', 'stroke-dasharray': line.dash ? '5 4' : undefined, points: line.points.map(point => `${px(point[0]).toFixed(1)},${py(point[1]).toFixed(1)}`).join(' ') }),
+      line.points.filter(point => point[0] === at).map(point => el('circle', { class: 'dot', cx: px(point[0]), cy: py(point[1]), r: 5 })))),
+    ends.map(end => el('text', { x: right + 8, y: end.y + 4 }, lines[end.index].name)));
+  const drawing = byId(id).firstElementChild;
+  drawing.style.cursor = pick ? 'pointer' : '';
+  drawing.onclick = pick && (event => {
+    const x = event.clientX - drawing.getBoundingClientRect().left;
+    pick(xs.reduce((best, one) => Math.abs(px(one) - x) < Math.abs(px(best) - x) ? one : best));
+  });
+}
+</script>
+<!-- END OF KIT -->
+
+<!--
+LESSON: everything from here on is yours to replace. What stands here is a short lesson that uses each part
+once. It is no layout: take the parts the subject needs, in the order it needs them, and draw the rest yourself.
+
+  lesson(state, draw)   All that can change is in `state`; `draw` paints the whole page from it, each time.
+  set({ name: value })  Changes the state and draws again. Controls do it without code:
+                        <input type="range" data-set="name">, a checkbox, a select, <button data-set="name" value="x">.
+                        <output data-show="name"> shows a value.
+  player(id, { key, last, label })   Forward, back, play, a slider, arrow keys. `state[key]` runs from 0 to `last`
+                        (a number, or a function of the state). For motion without steps: { key, seconds }, from 0 to 1.
+
+  grid(id, rows, { heads, names, small })      Numbers, a table, or with `small` the pixels of a picture.
+                        A cell is a value or { v, hue, tint: 0 to 1, now, faint, pick: () => set(...), label }.
+  working(id, title, [{ v, is, hue }, '−', …])  One result as its sum, with a name under every number.
+  graph(id, { nodes: [{ id, text, note, at: [column, row], hue, now, faint }], edges: [{ from, to, text, hue }] })
+                        A structure. A node that gets another place slides there; `note` stands
+                        under it, so give it to one with no arrow below.
+  lanes(id, { who, messages: [{ from, to, text, hue }] })    Who tells whom what, in order of time.
+  plot(id, { lines: [{ name, points, hue, dash }], x, y, at, pick })    A quantity over another, with a mark at `at`.
+  code(id, text, [lines])                      Source, with the lines that run now marked.
+  guess(id, { key, ask, options, answer, because })          A question to answer before the page shows it.
+  <div class="pair">    Two things next to each other; one below the other on a phone.
+
+  paint(id, …), el(tag, props, …children)      Anything else. `el` makes SVG as well; a `data-key` keeps an element
+                        when it moves. In your own drawing use var(--ink), --quiet, --line, --fill, --one, --two.
+
+Color belongs to the subject: `one` and `two` each mean one thing on the whole page, and the text says what.
+The dark outline (`now`) means "this one": the present step, or what the reader picked.
+Give a part whose height changes from step to step a `min-height`, or the page jumps under the reader.
+-->
+<title>格子满了，该扔掉谁？</title>
+</head>
+<body>
+<main>
+  <h1>格子满了，该扔掉谁？</h1>
+  <p>缓存是手边的几个格子：从里面拿很快，但格子不多。满了又来新的，就得扔掉一个。LRU 的规则是<b>扔掉最久没用过的那个</b>。</p>
+  <div class="controls">
+    <label>格子数 <input type="range" data-set="size" min="1" max="5"> <output data-show="size"></output></label>
+    <div class="choices" role="group" aria-label="请求的顺序">
+      <button type="button" data-set="tape" value="repeat">有的常用</button>
+      <button type="button" data-set="tape" value="circle">挨个轮流</button>
+    </div>
+  </div>
+
+  <section>
+    <h2>请求一个一个来</h2>
+    <p>第一行是依次要的东西：<span class="one">蓝色</span>是格子里正好有，<span class="two">橙色</span>是没有，得去数据库取。第二行是格子，越靠左越是刚用过。</p>
+    <div id="tape"></div>
+    <div id="slots"></div>
+    <div id="guess" style="min-height: 82px"></div>
+  </section>
+
+  <section>
+    <h2>“最久没用”是算出来的</h2>
+    <p>每个格子只记一件事：上次用它是第几步。点“隔了几步”里的数，看它怎么来。</p>
+    <div id="ages"></div>
+    <div id="sum" style="min-height: 62px"></div>
+  </section>
+
+  <section>
+    <h2>这一步，代码走了哪几行</h2>
+    <p>这段 Python 真能运行：<code>slots</code> 是一个 <code>OrderedDict</code>，排在最前面的最久没用。箭头图是同一步里谁找了谁，从上往下看。</p>
+    <div class="pair"><div id="source"></div><div id="talk"></div></div>
+  </section>
+
+  <section>
+    <h2>换一条规则，结果差多少</h2>
+    <p>FIFO 不看用没用过，谁先来就先扔谁。同样的请求，同样的格子数，看两边各有几次正好在格子里。</p>
+    <div id="rules"></div>
+  </section>
+
+  <section>
+    <h2>格子再多一个，值不值</h2>
+    <p>在图上点一下就换格子数。再试试“挨个轮流”：只要格子比东西少一个，LRU 就一次也碰不上，因为它扔掉的总是马上要用的那个。</p>
+    <div id="curve"></div>
+  </section>
+</main>
+<div class="dock"><div id="player"></div></div>
+
+<script>
+const TAPES = { repeat: [...'ABCADABEACAD'], circle: [...'ABCDABCDABCD'] };
+const SOURCE = `
+def get(x):
+    if x in slots:
+        slots.move_to_end(x)
+        return slots[x]
+    if len(slots) == size:
+        slots.popitem(last=False)
+    slots[x] = database[x]
+    return slots[x]`;
+
+// The real procedure, with every step kept. `rule` names the field whose smallest value goes first.
+function run(tape, size, rule) {
+  let slots = [];
+  const steps = [{ slots }];
+  tape.forEach((key, index) => {
+    const now = index + 1, hit = slots.some(slot => slot.key === key);
+    const gone = !hit && slots.length === size ? slots.reduce((a, b) => b[rule] < a[rule] ? b : a).key : null;
+    slots = slots.filter(slot => slot.key !== gone).map(slot => slot.key === key ? { ...slot, used: now } : slot);
+    if (!hit) slots = [...slots, { key, came: now, used: now }];
+    steps.push({ key, hit, gone, slots });
+  });
+  return steps;
+}
+const hits = steps => steps.filter(step => step.hit).length;
+const current = state => run(TAPES[state.tape], state.size, 'used');
+
+player('player', {
+  key: 'at', last: state => TAPES[state.tape].length,
+  label: at => {
+    const { key, hit, gone } = current(state)[at];
+    return !key ? '还没开始，格子是空的' : `第 ${at} 步，要 ${key}：${hit ? '格子里有，直接给' : gone ? `没有，格子满了，扔掉 ${gone}，再放 ${key}` : `没有，取来放进空格子`}`;
+  },
+});
+
+lesson({ at: 4, size: 3, tape: 'repeat', guess: null, age: null }, state => {
+  const { at, size } = state, tape = TAPES[state.tape], steps = current(state), step = steps[at], next = steps[at + 1];
+  const recent = [...step.slots].sort((a, b) => b.used - a.used), places = Array.from({ length: size }, (_, place) => recent[place]);
+
+  grid('tape', [tape.map((key, index) => ({ v: key, hue: index < at ? (steps[index + 1].hit ? 'one' : 'two') : undefined, now: index === at - 1, faint: index >= at }))]);
+  graph('slots', {
+    column: 88, label: `格子里从刚用过到最久没用：${recent.map(slot => slot.key).join('、') || '空'}`,
+    nodes: places.map((slot, place) => slot
+      ? { id: slot.key, at: [place, 0], now: slot.key === step.key, note: !place ? '刚用过' : place === recent.length - 1 ? '最久没用' : undefined }
+      : { id: `空 ${place}`, text: '空', at: [place, 0], faint: true }),
+  });
+
+  if (next?.gone) guess('guess', {
+    key: 'guess', ask: `下一个要 ${next.key}，格子满了，谁会走？`, options: recent.map(slot => slot.key).sort(), answer: next.gone,
+    because: (picked, right) => right ? `对。${picked} 上次用是第 ${recent.at(-1).used} 步，比别的都早。`
+      : `不是 ${picked}，它第 ${recent.find(slot => slot.key === picked).used} 步才用过。${next.gone} 上次用是第 ${recent.at(-1).used} 步，最早。`,
+  });
+  else paint('guess', el('p', { class: 'say cap' }, next ? '下一步不用扔东西。' : '请求都处理完了。'));
+
+  const chosen = recent.find(slot => slot.key === state.age) ?? recent.at(-1);
+  grid('ages', places.map(slot => slot ? [slot.used, { v: at - slot.used, now: slot === chosen, pick: () => set({ age: slot.key }), label: `${slot.key} 隔了 ${at - slot.used} 步，看算式` }] : ['', '']),
+    { heads: ['上次用', '隔了几步'], names: places.map(slot => slot?.key ?? '空') });
+  if (chosen) {
+    working('sum', `${chosen.key} 隔了几步`, [{ v: at, is: '现在是第几步' }, '−', { v: chosen.used, is: `上次用 ${chosen.key}` }, '=', { v: at - chosen.used, is: chosen === recent.at(-1) ? '最大，要扔就扔它' : '还不是最大' }]);
+  } else paint('sum', el('p', { class: 'cap' }, '格子还空着，没有可算的。'));
+
+  code('source', SOURCE, !step.key ? [] : step.hit ? [1, 2, 3, 4] : step.gone ? [1, 2, 5, 6, 7, 8] : [1, 2, 5, 7, 8]);
+  lanes('talk', { who: ['程序', '缓存', '数据库'], messages: !step.key ? [] : [
+    { from: '程序', to: '缓存', text: `要 ${step.key}` },
+    ...(step.hit ? [] : [{ from: '缓存', to: '数据库', text: `取 ${step.key}`, hue: 'two' }, { from: '数据库', to: '缓存', text: step.key, hue: 'two' }]),
+    { from: '缓存', to: '程序', text: `给 ${step.key}`, hue: step.hit ? 'one' : undefined },
+  ] });
+
+  const rules = { LRU: steps, FIFO: run(tape, size, 'came') };
+  grid('rules', Object.values(rules).map(one => tape.map((key, index) => ({ v: key, hue: one[index + 1].hit ? 'one' : 'two', now: index === at - 1 }))),
+    { names: Object.entries(rules).map(([name, one]) => `${name}，${hits(one)} 次`) });
+
+  const sizes = [1, 2, 3, 4, 5], line = rule => sizes.map(count => [count, hits(run(tape, count, rule))]);
+  plot('curve', { x: '格子数', y: '正好在格子里的次数', at: size, pick: count => set({ size: count }), lines: [{ name: 'LRU', points: line('used') }, { name: 'FIFO', points: line('came'), dash: true }] });
+});
+</script>
+</body>
+</html>
