@@ -7,9 +7,9 @@ import { sessionFiles } from "./archive.mjs";
 import { memoryFiles, parse, projectDir } from "./files.mjs";
 import { storeDir } from "./store.mjs";
 
-export const DEFAULT_LINES = 20;
-export const DEFAULT_SESSIONS = 10;
-export const MAX_RESULTS = 50;
+const DEFAULT_LINES = 20;
+const DEFAULT_SESSIONS = 10;
+const MAX_RESULTS = 50;
 const SNIPPET = 160;
 const TURN = 1500;
 

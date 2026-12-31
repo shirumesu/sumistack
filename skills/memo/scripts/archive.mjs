@@ -11,12 +11,12 @@ import { redact } from "./secrets.mjs";
 import { storeDir } from "./store.mjs";
 import { readTranscript } from "./transcript.mjs";
 
-export const CONFIG = "sessions.json";
+const CONFIG = "sessions.json";
 
 // sessions.json: {"dialogue": ["project", ...]}, or {"dialogue": "*", "except": ["project", ...]}
 // for every project but some. No file means no project shares its conversation.
 const names = value => Array.isArray(value) && value.every(name => typeof name === "string");
-export function sharesDialogue(project, dir = storeDir()) {
+function sharesDialogue(project, dir = storeDir()) {
   const file = path.join(dir, CONFIG);
   if (!fs.existsSync(file)) return false;
   const { dialogue, except = [] } = JSON.parse(fs.readFileSync(file, "utf8"));

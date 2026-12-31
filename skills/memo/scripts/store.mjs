@@ -31,7 +31,7 @@ export function storeKind(dir = storeDir()) {
   return fs.existsSync(path.join(dir, ".git")) ? "git" : "plain";
 }
 
-export function upstream(dir) {
+function upstream(dir) {
   try { return git(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], { cwd: dir }); }
   catch (error) {
     // A branch without upstream, or a detached HEAD, simply has nothing to sync with.

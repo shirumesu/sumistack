@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { stateDir, storeDir } from "./store.mjs";
 
-export function normalizeRoot(value) {
+function normalizeRoot(value) {
   const resolved = path.resolve(value);
   try { return fs.realpathSync.native(resolved); }
   catch (error) {
@@ -14,7 +14,7 @@ export function normalizeRoot(value) {
   }
 }
 
-export function projectName(value) {
+function projectName(value) {
   return value.normalize("NFKC").trim().toLowerCase()
     .replace(/\s+/gu, "-").replace(/[^\p{Letter}\p{Number}._-]+/gu, "-")
     .replace(/^[._-]+|[._-]+$/gu, "") || "project";
@@ -86,7 +86,7 @@ function parentProject(start, known, roots) {
 // again. Named after its own directory, every such chat would be a project of its own; they all
 // share one project instead, rooted at the scratch-workspaces directory. Emptiness is no test:
 // a new project also starts in an empty folder, and a scratch folder fills up as the agent works.
-export const SCRATCH = "scratch";
+const SCRATCH = "scratch";
 const SCRATCH_ROOT = /^(.*[\\/]Claude[\\/]scratch-workspaces)(?:[\\/]|$)/u;
 
 export function resolveProject(startDir) {

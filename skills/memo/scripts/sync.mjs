@@ -5,9 +5,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { commitAndPull, count, git, isSessions, stateDir, storeDir, storeKind, unfinished } from "./store.mjs";
 
-export const ATTEMPTS = 3;
+const ATTEMPTS = 3;
 // Session archives change every turn; alone they wait this long before a sync.
-export const ARCHIVE_DELAY = 30 * 60 * 1000;
+const ARCHIVE_DELAY = 30 * 60 * 1000;
 
 const stampFile = () => path.join(stateDir(), "synced");
 const syncedAt = () => (fs.existsSync(stampFile()) ? Date.parse(fs.readFileSync(stampFile(), "utf8").trim()) : null);

@@ -19,7 +19,7 @@ function ignored(checkout, rel) {
 // memory. Everything else (commands, globs, placeholders, URLs, other machines' paths) is left
 // alone, because a false alarm costs more than a missed one. `checkout` is null when the
 // repository of this memory is not the one at hand.
-export function staleReferences(text, file, root, checkout, store = storeDir()) {
+function staleReferences(text, file, root, checkout, store = storeDir()) {
   const prose = text.replace(/^(```|~~~)[\s\S]*?^\1/gmu, "");
   const stale = new Set();
   for (const [, target] of prose.matchAll(/\]\(<?([^)\s>#]+)(?:#[^)]*)?>?\)/gu)) {
