@@ -208,7 +208,7 @@ After a plugin install, tell the user how to set up memory on this machine and l
 node <plugin>/bin/sumistack.mjs memo setup <private-repository-url>
 ```
 
-Without a URL it creates a local repository with no remote. Run it yourself only when the user asks, and pass `--yes` only when they want every change applied unseen. It stops, changing nothing, when `~/.agents/sumistack-memory` exists without git or when the user's existing instructions would be overwritten.
+Without a URL it creates a local repository with no remote. Run it yourself only when the user asks, and pass `--yes` only when they want every change applied unseen. It stops, changing nothing, when `~/.agents/sumistack-memory` exists without git. With `--yes` it also stops when the user's existing instructions differ from the store's, because only the user can choose.
 
 ## Completion
 

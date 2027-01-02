@@ -1,5 +1,6 @@
 // `sumistack memo setup [<repository-url>] [--yes]`: put this machine's memory store and the
 // configuration around it in place. Every change is shown first and applied only when confirmed.
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,6 +10,8 @@ import { git, stateDir, storeDir, storeKind } from "./store.mjs";
 const home = os.homedir();
 const IMPORT_LINE = "@~/.agents/sumistack-memory/AGENTS.md";
 const read = file => fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
+// git checks the store out with CRLF on Windows, which is no difference between instructions.
+const instructions = file => (read(file) ?? "").replaceAll("\r\n", "\n").trim();
 
 function storeStep(url) {
   const dir = storeDir();
@@ -27,25 +30,39 @@ function storeStep(url) {
     : { title: `Create ${dir} as a local git repository with no remote`, apply: () => { fs.mkdirSync(dir, { recursive: true }); git(["init", "-q"], { cwd: dir }); } };
 }
 
-// The store's AGENTS.md is the one copy of the user's standing instructions.
-function claudeStep() {
-  const file = path.join(home, ".claude", "CLAUDE.md");
+function difference(file, agents) {
+  const diff = spawnSync("git", ["diff", "--no-index", "--no-color", "--no-ext-diff", "--ignore-cr-at-eol", "-U0", "--", file, agents], { encoding: "utf8", windowsHide: true });
+  if (diff.error) throw diff.error;
+  if (diff.status !== 1) throw new Error(`git diff of ${file} and ${agents}: ${diff.stderr.trim() || `exit code ${diff.status}`}`);
+  return diff.stdout.slice(diff.stdout.indexOf("\n@@") + 1).replace(/^@@.*$/gmu, "").replace(/^\\ No newline.*\n/gmu, "").trimEnd();
+}
+
+// Makes `file` follow the store's AGENTS.md, the one copy of the user's standing instructions.
+// `current` is what the file says now, and only the user can choose when the store says otherwise.
+function instructionsStep(file, current, title, link) {
   const agents = path.join(storeDir(), "AGENTS.md");
-  const current = read(file)?.trim() || "";
-  if (current === IMPORT_LINE) return null;
-  const stored = read(agents)?.trim() || "";
-  if (current && stored && current !== stored) {
-    throw new Error(`${file} and ${agents} both have instructions and they differ. Merge them into ${agents} by hand, then run setup again.`);
-  }
-  const moves = current && !stored;
+  const stored = instructions(agents);
+  const moveIn = () => fs.writeFileSync(agents, `${current}\n`);
+  if (!current || current === stored) return { title, apply: link };
+  if (!stored) return { title: `${title}, moving its current ${current.split("\n").length} lines into ${agents}`, apply: () => { moveIn(); link(); } };
+  const backup = `${file}.${new Date().toISOString().replace(/[:.]/gu, "-")}.bak`;
   return {
-    title: `Replace ${file} with the single line ${IMPORT_LINE}${moves ? `, moving its current ${current.split("\n").length} lines into ${agents}` : ""}`,
-    apply: () => {
-      if (moves) fs.writeFileSync(agents, `${current}\n`);
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, `${IMPORT_LINE}\n`);
+    title: `${file} and ${agents} have different instructions ("-" is only in the first, "+" only in the second):\n${difference(file, agents)}\n`,
+    choices: {
+      1: { title: `Use ${agents}; the other is kept as ${backup}`, apply: () => { fs.copyFileSync(file, backup, fs.constants.COPYFILE_EXCL); link(); } },
+      2: { title: `Use ${file}; it replaces the store's for every computer, and git keeps the old text`, apply: () => { moveIn(); link(); } },
     },
   };
+}
+
+function claudeStep() {
+  const file = path.join(home, ".claude", "CLAUDE.md");
+  const current = instructions(file);
+  if (current === IMPORT_LINE) return null;
+  return instructionsStep(file, current, `Replace ${file} with the single line ${IMPORT_LINE}`, () => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `${IMPORT_LINE}\n`);
+  });
 }
 
 function codexStep() {
@@ -55,18 +72,14 @@ function codexStep() {
   const agents = path.join(storeDir(), "AGENTS.md");
   const stat = fs.lstatSync(file, { throwIfNoEntry: false });
   if (stat?.isSymbolicLink() && path.resolve(dir, fs.readlinkSync(file)) === agents) return null;
-  const current = stat && !stat.isSymbolicLink() ? fs.readFileSync(file, "utf8").trim() : "";
-  if (current && current !== (read(agents)?.trim() || "")) {
-    throw new Error(`${file} has its own instructions. Merge them into ${agents} by hand and delete ${file}, then run setup again.`);
-  }
+  const current = stat && !stat.isSymbolicLink() ? instructions(file) : "";
   const copy = process.platform === "win32";
-  return {
-    title: copy ? `Copy ${agents} to ${file} (a copy does not follow later changes)` : `Make ${file} a symbolic link to ${agents}`,
-    apply: () => {
-      if (stat) fs.rmSync(file);
-      if (copy) fs.copyFileSync(agents, file); else fs.symlinkSync(agents, file);
-    },
-  };
+  if (copy && current === instructions(agents)) return null;
+  const title = copy ? `Copy ${agents} to ${file} (a copy does not follow later changes)` : `Make ${file} a symbolic link to ${agents}`;
+  return instructionsStep(file, current, title, () => {
+    if (stat) fs.rmSync(file);
+    if (copy) fs.copyFileSync(agents, file); else fs.symlinkSync(agents, file);
+  });
 }
 
 // Claude Code reads and edits the store's files and runs `memo` without asking.
@@ -107,11 +120,20 @@ export async function setup(args) {
     throw new Error("setup asks before each change; run it in a terminal, or pass --yes to apply every change.");
   }
   const prompt = yes ? null : readline.createInterface({ input: process.stdin, output: process.stdout });
+  const ask = async question => (await prompt.question(question)).trim().toLowerCase();
+  const confirmed = async step => {
+    if (step.choices) {
+      if (yes) throw new Error(`${step.title}\n--yes cannot choose between them. Run setup in a terminal without it.`);
+      const choices = Object.entries(step.choices).map(([key, choice]) => `  ${key}  ${choice.title}`).join("\n");
+      return step.choices[await ask(`${step.title}\n${choices}\nWhich one? [1/2, Enter leaves both as they are] `)]?.apply;
+    }
+    return yes || ["y", "yes"].includes(await ask(`${step.title}\nApply? [y/N] `)) ? step.apply : undefined;
+  };
   const run = async step => {
     if (!step) return;
-    const answer = yes ? "y" : (await prompt.question(`${step.title}\nApply? [y/N] `)).trim().toLowerCase();
-    if (answer === "y" || answer === "yes") { step.apply(); console.log("  done"); }
-    else console.log("  skipped");
+    const apply = await confirmed(step);
+    apply?.();
+    console.log(apply ? "  done" : "  skipped");
   };
   try {
     await run(storeStep(url));
