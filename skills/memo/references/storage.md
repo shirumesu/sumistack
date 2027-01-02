@@ -18,7 +18,7 @@ The project name is the directory name of the repository's main root, in lowerca
 
 | Event | What happens | Where |
 | --- | --- | --- |
-| Session start | Syncs. Hands over `instruction.md` and the list of other files, computed from the files each time. A resumed session gets them again only if they changed. When the tool has no global instruction file (`~/.claude/CLAUDE.md`; `~/.codex/AGENTS.override.md` or `AGENTS.md`) or is unknown, also hands over the store's `AGENTS.md` | Claude Code, Codex |
+| Session start | Without a store, asks the agent to tell the user the setup command, in new sessions of a project. Otherwise syncs. Hands over `instruction.md` and the list of other files, computed from the files each time. A resumed session gets them again only if they changed. When the tool has no global instruction file (`~/.claude/CLAUDE.md`; `~/.codex/AGENTS.override.md` or `AGENTS.md`) or is unknown, also hands over the store's `AGENTS.md` | Claude Code, Codex |
 | Subagent start | One line: where `instruction.md` is. Not for Explore, Plan, and forks | Claude Code |
 | A memory file is read or edited | One line when the file is over its limit, or names a file that is gone; each problem once a session | Claude Code |
 | End of a turn | Archives the session and syncs. When the turn changed memory (other than `TODO.md` and `design/`) and no subagent is still working, asks the agent to start the reviewer | Claude Code; the archive and sync also in Codex |
